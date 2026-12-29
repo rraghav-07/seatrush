@@ -37,7 +37,7 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 
 - **Ticket stub** (notched edge, dashed tear line): event cards, the hold panel, bookings and the ticket. Nothing else.
 - Everything else is a plain white card: thin border, 8 px corners. No cards inside cards.
-- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft black shadow between the last row and the seat map's screen.
+- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft black shadow between the seat map's screen and its "Screen this way" text.
 
 ## Behaviour
 
