@@ -1,29 +1,31 @@
-// The curved screen at the front of the seat map, with "Screen this way" under it.
-// It fills the width it is given: SeatMap.jsx places it over the seat columns.
+// The curved screen below the last row of seats, with "Screen this way" above it.
+// It fills the width it is given: SeatMap.jsx places it under the seat columns.
 import Icon from './Icon.jsx'
 
 export default function Screen() {
   return (
-    <div className="relative" data-screen>
-      {/* preserveAspectRatio="none" lets the drawing stretch to any row length at the same height */}
-      <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="block h-24 w-full sm:h-28" aria-hidden="true">
-        <defs>
-          <linearGradient id="screen-glow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--color-control)" stopOpacity="0.55" />
-            <stop offset="1" stopColor="var(--color-control)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {/* light falling from the screen's lower edge towards row A */}
-        <path d="M4 42 Q200 18 396 42 L372 100 H28 Z" fill="url(#screen-glow)" />
-        {/* the panel: its far (top) edge is shorter, which gives the perspective */}
-        <path d="M34 16 Q200 -8 366 16 L396 40 Q200 16 4 40 Z" fill="var(--color-stage)" />
-        {/* the thin front edge */}
-        <path d="M4 40 Q200 16 396 40 V45 Q200 21 4 45 Z" fill="var(--color-control)" />
-      </svg>
-      <p className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-center text-sm font-semibold sm:bottom-4 sm:text-base">
-        <Icon name="up" className="size-4" />
+    <div data-screen>
+      <p className="relative z-10 flex items-center justify-center gap-2 pt-3 text-center text-sm font-semibold sm:text-base">
+        <Icon name="down" className="size-4" />
         Screen this way
       </p>
+      {/* The negative margin slides the shadow up behind one line of text. If a very
+          narrow map wraps the text, the extra lines push the screen down instead. */}
+      {/* preserveAspectRatio="none" lets the drawing stretch to any row length at the same height */}
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="-mt-8 block h-24 w-full sm:-mt-9 sm:h-28" aria-hidden="true">
+        <defs>
+          <linearGradient id="screen-shadow" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="var(--color-stage)" stopOpacity="0.4" />
+            <stop offset="1" stopColor="var(--color-stage)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* soft shadow, fading upwards from the screen towards the last row */}
+        <path d="M34 58 Q200 82 366 58 L388 0 H12 Z" fill="url(#screen-shadow)" />
+        {/* the panel: the edge facing the seats is shorter, which gives the perspective */}
+        <path d="M34 57 Q200 81 366 57 L396 79 Q200 103 4 79 Z" fill="var(--color-screen)" />
+        {/* the thin front edge */}
+        <path d="M4 79 Q200 103 396 79 V85 Q200 109 4 85 Z" fill="var(--color-screen-edge)" />
+      </svg>
     </div>
   )
 }

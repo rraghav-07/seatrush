@@ -25,6 +25,8 @@
   --color-booked: #1e3a5f;    /* navy */
   --color-error: #b3261e;
   --color-stage: #17121a;
+  --color-screen: #c4b5fd;      /* the seat map's screen, and nothing else */
+  --color-screen-edge: #a78bfa; /* its front edge */
   --color-link: var(--color-accent);
 
   /* The ticket after booking: opens downwards, like one coming out of a printer */

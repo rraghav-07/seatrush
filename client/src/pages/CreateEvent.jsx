@@ -1,5 +1,5 @@
 // Create an event and its seat layout. Each category takes the next rows, from
-// the stage backwards, so rows can never overlap or be left out.
+// A onwards, so rows can never overlap or be left out.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as api from '../api.js'
@@ -84,7 +84,7 @@ export default function CreateEvent() {
         </div>
 
         <h2 className="mt-2 text-2xl">Seat categories</h2>
-        <p className="-mt-4 text-muted">Start with the rows nearest the stage.</p>
+        <p className="-mt-4 text-muted">Rows are named in order, starting from A. The last row is nearest the screen.</p>
         {categories.map((c, i) => (
           <fieldset key={i} className="border-t border-line pt-4">
             <legend className="sr-only">Category {i + 1}</legend>

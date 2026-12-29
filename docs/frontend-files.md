@@ -31,13 +31,13 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `Nav.jsx` | Top bar. Links depend on the role |
 | `Page.jsx` | Heading, intro, width and browser tab title of a page |
 | `Status.jsx` | `Loading`, `Empty` and `ErrorBox` |
-| `Icon.jsx` | The line icons: clock, cross, tick, up arrow, alert |
+| `Icon.jsx` | The line icons: clock, cross, tick, down arrow, alert |
 | `Field.jsx` | A labelled input with a hint and an error |
 | `Table.jsx` | A table whose rows become blocks on a phone |
 | `EventCard.jsx` | An event as a ticket stub |
 | `VenueFigure.jsx` | The interactive drawing on the home page. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
 | `SeatMap.jsx` | The seat grid and legend. `memo` means a live update redraws only the seat that changed. `blockSizes` decides where the walking aisles go; they are display only |
-| `Screen.jsx` | The curved screen above the seats, drawn as SVG, with "Screen this way" |
+| `Screen.jsx` | The curved screen below the last row, drawn as SVG, with "Screen this way" |
 | `Countdown.jsx` | The hold timer ring. It calculates from the clock, so a sleeping tab catches up |
 
 ## Pages (`src/pages/`)

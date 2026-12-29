@@ -73,17 +73,13 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
         onFocus={(e) => seatFrom(e) && onSelect(seatFrom(e))}
         onPointerOver={(e) => e.pointerType === 'mouse' && onHover(seatFrom(e) ?? null)}
         onPointerLeave={() => onHover(null)}>
-        {/* Same columns as the seats, so the screen is always centred on them. -mx-3 makes it a little wider. */}
-        <div className="grid gap-1 sm:gap-1.5" style={{ gridTemplateColumns }}>
-          <div className="-mx-3" style={{ gridColumn: '2 / -1' }}><Screen /></div>
-        </div>
         {rowNames.map((name, i) => {
           const row = rows.get(name)
           const { category, price } = row[0]
           const newCategory = category !== rows.get(rowNames[i - 1])?.[0].category
           return (
             <div key={name}>
-              {newCategory && <p className="mt-4 mb-2"><strong>{category}</strong> {money(price)}</p>}
+              {newCategory && <p className={`mb-2 ${i > 0 ? 'mt-4' : ''}`}><strong>{category}</strong> {money(price)}</p>}
               <div className="mb-1 grid items-center gap-1 sm:mb-1.5 sm:gap-1.5" style={{ gridTemplateColumns }}>
                 <span className="font-display text-muted" aria-hidden="true">{name}</span>
                 {row.map((seat, n) => (
@@ -96,6 +92,10 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
             </div>
           )
         })}
+        {/* Same columns as the seats, so the screen is always centred on them. -mx-3 makes it a little wider. */}
+        <div className="mt-3 grid gap-1 sm:gap-1.5" style={{ gridTemplateColumns }}>
+          <div className="-mx-3" style={{ gridColumn: '2 / -1' }}><Screen /></div>
+        </div>
       </div>
     </div>
   )

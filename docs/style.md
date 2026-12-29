@@ -20,6 +20,8 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 | `booked` | `#1e3a5f` | Seat booked: white text, cross icon | 11.5 |
 | `error` | `#b3261e` | Errors, always with an icon and text | 6.1 on paper |
 | `stage` | `#17121a` | Home page hero, and the countdown disc | 17.1 with paper text |
+| `screen` | `#c4b5fd` | The panel of the seat map's screen. Nothing else | Decoration, no text on it |
+| `screen-edge` | `#a78bfa` | The front edge of that screen. Nothing else | Decoration |
 
 - Green, amber and navy mean seat status only. Each always comes with a text label or icon.
 - Your own held seat stays amber, with a thick dark outline, a tick and the label "Yours".
@@ -35,7 +37,7 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 
 - **Ticket stub** (notched edge, dashed tear line): event cards, the hold panel, bookings and the ticket. Nothing else.
 - Everything else is a plain white card: thin border, 8 px corners. No cards inside cards.
-- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft neutral glow under the seat map's screen.
+- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft black shadow between the last row and the seat map's screen.
 
 ## Behaviour
 
