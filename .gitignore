@@ -1,0 +1,14 @@
+# Dependencies and builds
+node_modules/
+dist/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.local
+
+# Claude Code skills and tool caches (local tools, not part of SeatRush)
+.claude/
+.hallmark/
+.impeccable/

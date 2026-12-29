@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Seat status colours from section 12 of the spec.
+   Tailwind turns each into classes, e.g. bg-available, text-booked. */
+@theme {
+  --color-available: #15803d; /* green */
+  --color-held: #f59e0b;      /* amber */
+  --color-booked: #1e3a5f;    /* navy */
+}
