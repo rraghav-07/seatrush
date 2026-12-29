@@ -6,10 +6,13 @@ import { RequireRole } from './auth.jsx'
 import Nav from './components/Nav.jsx'
 import Page from './components/Page.jsx'
 import Home from './pages/Home.jsx'
+import Analytics from './pages/Analytics.jsx'
+import CreateEvent from './pages/CreateEvent.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Events from './pages/Events.jsx'
 import Login from './pages/Login.jsx'
 import MyBookings from './pages/MyBookings.jsx'
+import MyEvents from './pages/MyEvents.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Pay from './pages/Pay.jsx'
 import Queue from './pages/Queue.jsx'
@@ -57,9 +60,9 @@ export default function App() {
           <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Pay /></RequireRole>} />
           <Route path="/bookings" element={<RequireRole roles={CUSTOMER}><MyBookings /></RequireRole>} />
           <Route path="/bookings/:id" element={<RequireRole roles={CUSTOMER}><Ticket /></RequireRole>} />
-          <Route path="/organiser" element={<RequireRole roles={ORGANISER}><Placeholder title="My events" step={7} /></RequireRole>} />
-          <Route path="/organiser/new" element={<RequireRole roles={ORGANISER}><Placeholder title="Create event" step={7} /></RequireRole>} />
-          <Route path="/organiser/events/:id" element={<RequireRole roles={ORGANISER}><Placeholder title="Analytics" step={7} /></RequireRole>} />
+          <Route path="/organiser" element={<RequireRole roles={ORGANISER}><MyEvents /></RequireRole>} />
+          <Route path="/organiser/new" element={<RequireRole roles={ORGANISER}><CreateEvent /></RequireRole>} />
+          <Route path="/organiser/events/:id" element={<RequireRole roles={ORGANISER}><Analytics /></RequireRole>} />
           <Route path="/admin/audit" element={<RequireRole roles={ADMIN}><Placeholder title="Audit log" step={8} /></RequireRole>} />
           <Route path="/admin/users" element={<RequireRole roles={ADMIN}><Placeholder title="Users" step={8} /></RequireRole>} />
           <Route path="*" element={<NotFound />} />

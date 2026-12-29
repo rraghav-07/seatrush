@@ -1,7 +1,7 @@
 // A fake server that runs in the browser, used until the real backend exists.
 // IndexedDB plays the database and BroadcastChannel plays Socket.IO.
 // Only api.js imports this file.
-import { seed } from './mockData.js'
+import { makeSeats, seed } from './mockData.js'
 
 const DB_NAME = 'seatrush-mock' // to reset the demo data, delete this in DevTools > Application > IndexedDB
 const CHANNEL = 'seatrush-mock-socket'
@@ -202,6 +202,19 @@ const routes = {
   // --- Events ---
   'GET /events': ({ db }) => ok(db.events.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))),
   'GET /events/:id': ({ db, id }) => ok(findEvent(db, id)),
+  'POST /events': (ctx) => {
+    const user = requireRole(ctx, 'organiser', 'admin')
+    const { title, venue, startsAt, layout } = ctx.body
+    if (!title || !venue || !(Date.parse(startsAt) > Date.now())) throw invalid('Give a title, a venue and a future date.')
+    const rows = layout.categories.flatMap((c) => c.rows)
+    const good = rows.length === layout.rows && new Set(rows).size === rows.length && layout.rows >= 1 && layout.rows <= 26 &&
+      layout.seatsPerRow >= 1 && layout.seatsPerRow <= 30 && layout.categories.every((c) => c.name && c.price > 0)
+    if (!good) throw invalid('Check the rows, seats and prices.')
+    const event = { id: crypto.randomUUID(), title, venue, startsAt, organiserId: user.id, layout }
+    ctx.db.events.push(event)
+    ctx.db.seats.push(...makeSeats(event))
+    return ok(event, 201)
+  },
 
   // --- Waiting room ---
   'POST /events/:id/queue': (ctx) => {
@@ -290,6 +303,23 @@ const routes = {
     const user = requireRole(ctx, 'customer')
     const own = ctx.db.bookings.filter((b) => b.userId === user.id).toReversed() // newest first
     return ok(own.map((b) => bookingView(ctx.db, b)))
+  },
+
+  // --- Organiser ---
+  'GET /organiser/events': (ctx) => {
+    const user = requireRole(ctx, 'organiser', 'admin')
+    return ok(ctx.db.events.filter((e) => user.role === 'admin' || e.organiserId === user.id))
+  },
+  'GET /organiser/events/:id/analytics': (ctx) => {
+    const user = requireRole(ctx, 'organiser', 'admin')
+    const event = findEvent(ctx.db, ctx.id)
+    if (user.role !== 'admin' && event.organiserId !== user.id) throw new MockError(403, 'FORBIDDEN', 'This event belongs to another organiser.')
+    const counts = { available: 0, held: 0, booked: 0, bookedValue: 0 }
+    for (const seat of ctx.db.seats.filter((s) => s.eventId === event.id)) {
+      counts[seat.status]++
+      if (seat.status === 'booked') counts.bookedValue += seat.price
+    }
+    return ok(counts)
   },
   // (more routes)
 }
