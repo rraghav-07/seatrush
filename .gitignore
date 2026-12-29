@@ -10,5 +10,6 @@ dist/
 
 # Claude Code skills and tool caches (local tools, not part of SeatRush)
 .claude/
+CLAUDE.md
 .hallmark/
 .impeccable/
