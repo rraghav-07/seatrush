@@ -1,4 +1,4 @@
-// The home page: what SeatRush does, and one way in (the event list).
+// The home page for logged-in users: what SeatRush does, and the way to the events.
 import { Link } from 'react-router-dom'
 import * as api from '../api.js'
 import EventCard from '../components/EventCard.jsx'

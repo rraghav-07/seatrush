@@ -29,13 +29,15 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | File | What it does |
 |---|---|
 | `Nav.jsx` | Top bar. Links depend on the role |
+| `SlimBar.jsx` | The slim dark bar on the landing, login and sign-up pages, instead of `Nav` |
+| `AuthLayout.jsx` | The split layout of login and sign-up: form on one side, `VenueFigure` on the other |
 | `Page.jsx` | Heading, intro, width and browser tab title of a page |
 | `Status.jsx` | `Loading`, `Empty` and `ErrorBox` |
 | `Icon.jsx` | The line icons: clock, cross, tick, down arrow, alert |
 | `Field.jsx` | A labelled input with a hint and an error |
 | `Table.jsx` | A table whose rows become blocks on a phone |
 | `EventCard.jsx` | An event as a ticket stub |
-| `VenueFigure.jsx` | The interactive drawing on the home page. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
+| `VenueFigure.jsx` | The interactive drawing on the home, login and sign-up pages. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
 | `SeatMap.jsx` | The seat grid and legend. `memo` means a live update redraws only the seat that changed. `blockSizes` decides where the walking aisles go; they are display only |
 | `Screen.jsx` | The curved screen below the last row, drawn as SVG, with "Screen this way" |
 | `Countdown.jsx` | The hold timer ring. It calculates from the clock, so a sleeping tab catches up |
@@ -44,10 +46,10 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 
 | File | URL | What it does |
 |---|---|---|
-| `Home.jsx` | `/` | What SeatRush does, upcoming events, questions |
+| `Home.jsx` | `/home` | For logged-in users. What SeatRush does, upcoming events, questions |
 | `Events.jsx` | `/events` | Event list |
 | `EventDetail.jsx` | `/events/:id` | Date, venue, prices, "Join the queue" |
-| `Login.jsx`, `Register.jsx` | `/login`, `/register` | Accounts. After login you return to the page you wanted |
+| `Login.jsx`, `Register.jsx` | `/login`, `/register` | Accounts. After login you return to the page you wanted, or go to `/home` |
 | `Queue.jsx` | `/events/:id/queue` | Joins the queue, shows the live position, opens the seat map when admitted |
 | `Seats.jsx` | `/events/:id/seats` | Loads seats, applies `seat:update`, holds and releases |
 | `Pay.jsx` | `/events/:id/pay` | Mock payment, with the idempotency key |
@@ -81,3 +83,13 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 **What if an update arrives while the seat list is loading?** `Seats.jsx` keeps those updates in `missed` and applies them on top of the list.
 
 **What if the connection drops during payment?** The page keeps the same idempotency key for the retry, so the server returns the first booking instead of making a second.
+
+## `src/landing/`: the landing page at `/`
+
+Everything the landing page needs is in this folder, so it can be replaced without touching other pages. Logged-in users are sent to `/home` instead.
+
+| File | What it does | Worth knowing |
+|---|---|---|
+| `Landing.jsx` | The page: hero text, buttons, contact details (placeholders) | Holds the chosen seat and the phase: ready, running, booked |
+| `Auditorium.jsx` | The canvas: seats, spotlight and the rush | `placeSeats` works out the rows, `dotAt` moves one dot. The frame loop sleeps when nothing moves or it is off screen |
+| `Story.jsx` | The three scenes: queue, hold, ticket | `useSteps` counts up only while a scene is on screen |

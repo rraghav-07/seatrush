@@ -1,4 +1,4 @@
-// The home page figure: a block of seats facing a stage, drawn as SVG.
+// The figure on the home, login and sign-up pages: a block of seats facing a stage, drawn as SVG.
 // Tap a seat and it goes available -> held -> booked, as on the real seat map.
 // Drawing rules follow the Hairline style: solid shapes, one outline, one inner line.
 import { useEffect, useRef, useState } from 'react'

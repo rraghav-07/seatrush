@@ -2,8 +2,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import * as api from '../api.js'
+import AuthLayout from '../components/AuthLayout.jsx'
 import Field from '../components/Field.jsx'
-import Page from '../components/Page.jsx'
 import { ErrorBox } from '../components/Status.jsx'
 import { startPage, useAuth } from '../hooks.js'
 
@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <Page narrow title="Log in" intro={state?.from && 'Log in to continue.'}>
+    <AuthLayout title="Log in" intro={state?.from && 'Log in to continue.'}>
       <form onSubmit={submit} className="grid gap-5">
         {error && <ErrorBox error={error} />}
         <Field id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -53,6 +53,6 @@ export default function Login() {
           </div>
         </section>
       )}
-    </Page>
+    </AuthLayout>
   )
 }

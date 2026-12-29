@@ -19,7 +19,7 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 | `held` | `#f59e0b` | Seat held: dark text, clock icon | 8.4 |
 | `booked` | `#1e3a5f` | Seat booked: white text, cross icon | 11.5 |
 | `error` | `#b3261e` | Errors, always with an icon and text | 6.1 on paper |
-| `stage` | `#17121a` | Home page hero, and the countdown disc | 17.1 with paper text |
+| `stage` | `#17121a` | Dark areas: home page hero, landing page auditorium, slim top bar, figure side of the login pages, and the countdown disc | 17.1 with paper text |
 | `screen` | `#c4b5fd` | The panel of the seat map's screen. Nothing else | Decoration, no text on it |
 | `screen-edge` | `#a78bfa` | The front edge of that screen. Nothing else | Decoration |
 
@@ -37,13 +37,13 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 
 - **Ticket stub** (notched edge, dashed tear line): event cards, the hold panel, bookings and the ticket. Nothing else.
 - Everything else is a plain white card: thin border, 8 px corners. No cards inside cards.
-- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft black shadow between the seat map's screen and its "Screen this way" text.
+- No gradients, glows or drop shadows, except a small shadow when an event card lifts and the soft black shadow between the seat map's screen and its "Screen this way" text. The landing page may also use a spotlight glow, a ring around the target seat and one fade from dark to light.
 
 ## Behaviour
 
-- One magenta button per screen, with a plain verb: "Pay ₹1,500", not "Continue".
+- One magenta button per screen, with a plain verb: "Pay ₹1,500", not "Continue". The landing page repeats "Sign up" in its top bar and at the end.
 - Errors say what happened and what to do next.
 - The countdown stays in view while a seat is held. In the last 60 seconds the ring thickens, the digits grow and the text says "Less than a minute left".
-- Motion is 150 to 250 ms and only when something changes. The home figure, countdown and ticket reveal may be longer.
+- Motion is 150 to 250 ms and only when something changes. The home figure, countdown, ticket reveal and the landing page's rush and scenes may be longer.
 - With reduced motion, changes are instant.
 - Everything works by mouse, touch and keyboard.

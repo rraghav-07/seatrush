@@ -1,9 +1,12 @@
 // The page frame (nav, content, footer) and the URL -> page table.
 import { useEffect, useRef, useState } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
 import { RequireRole } from './auth.jsx'
 import Nav from './components/Nav.jsx'
+import SlimBar from './components/SlimBar.jsx'
+import { useAuth } from './hooks.js'
+import Landing from './landing/Landing.jsx'
 import Home from './pages/Home.jsx'
 import Analytics from './pages/Analytics.jsx'
 import Audit from './pages/Audit.jsx'
@@ -25,6 +28,10 @@ import Users from './pages/Users.jsx'
 const CUSTOMER = ['customer']
 const ORGANISER = ['organiser', 'admin']
 const ADMIN = ['admin']
+const EVERYONE = ['customer', 'organiser', 'admin'] // anyone logged in
+
+// These pages have the slim dark bar instead of the main nav
+const SLIM_BAR = ['/', '/login', '/register']
 
 // Calls GET /health once, to show that api.js reaches a server.
 function ServerStatus() {
@@ -41,6 +48,7 @@ export default function App() {
   // A new page starts at the top, with keyboard focus on its content, like a
   // normal page load. The first page needs no help: the browser does it.
   const { pathname } = useLocation()
+  const { user } = useAuth()
   const lastPath = useRef(pathname)
   useEffect(() => {
     if (lastPath.current === pathname) return
@@ -52,10 +60,11 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="btn btn-main absolute left-2 top-2 z-20 -translate-y-20 focus:translate-y-0">Skip to content</a>
-      <Nav />
+      {SLIM_BAR.includes(pathname) ? <SlimBar /> : <Nav />}
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={user ? <Navigate to="/home" replace /> : <Landing />} />
+          <Route path="/home" element={<RequireRole roles={EVERYONE}><Home /></RequireRole>} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/login" element={<Login />} />
