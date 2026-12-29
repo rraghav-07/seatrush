@@ -10,7 +10,7 @@ React (Vite) + Tailwind CSS (with its official Vite plugin, `@tailwindcss/vite`)
 ## How the mock works
 
 - **`src/api.js`** is the only file pages import for data. It has one function per endpoint, plus `connectSocket()`. `USE_MOCK = true` at the top chooses between the mock and the real server (`fetch` and socket.io-client). Switching to the real server changes only this file.
-- **`src/mock.js`** is a fake server with the same paths, response shapes and error codes as section 16. Its data lives in `localStorage`, so it survives a refresh.
+- **`src/mock.js`** is a fake server with the same paths, response shapes and error codes as section 16. Its data lives in IndexedDB, so it survives a refresh. (The first version used `localStorage`. A test with two windows showed that a window can briefly read old data from it, even inside the lock, and both users won the same seat.)
 - **Two windows act like two users.** `BroadcastChannel` carries the fake socket events between them. The login token is in `sessionStorage`, so each window can have its own user.
 - **One browser lock** (`navigator.locks`) wraps every read-then-write of the mock data. Holds, the expiry sweeper and queue admission all run inside this same lock, so they can never interleave, even across windows.
 - **Simulated queue users** are labelled as simulated in the UI, because the spec says to invent no users.
@@ -38,7 +38,7 @@ API additions are listed in `api-changes.md`.
 
 ## Files in `client/src/`
 
-- **Core:** `main.jsx`, `App.jsx` (routes), `api.js`, `mock.js`, `mockData.js` (demo data), `auth.jsx` (login state and route guard), `hooks.js`, `format.js`, `index.css`
+- **Core:** `main.jsx`, `App.jsx` (routes), `api.js`, `mock.js`, `mockData.js` (demo data), `auth.jsx` (login state and route guard), `hooks.js`, `format.js`, `seatLook.js`, `index.css`
 - **`components/`:** `Nav`, `Page`, `Status` (loading, empty and error), `Icon`, `Field`, `EventCard`, `VenueFigure`, `SeatMap`, `Countdown`
 - **`pages/`:** `Home`, `Events`, `EventDetail`, `Login`, `Register`, `Queue`, `Seats`, `Pay`, `Ticket`, `MyBookings`, `CreateEvent`, `MyEvents`, `Analytics`, `Audit`, `Users`, `NotFound`
 

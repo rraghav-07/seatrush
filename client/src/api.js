@@ -1,7 +1,7 @@
 // The only file that talks to a server. Pages import their data functions from here.
 // To use the real backend, set USE_MOCK to false. Nothing else has to change.
 import { io } from 'socket.io-client'
-import { mockSend, mockSocket } from './mock.js'
+import { mockRival, mockSend, mockSocket } from './mock.js'
 
 export const USE_MOCK = true
 const BASE_URL = 'http://localhost:4000'
@@ -72,6 +72,9 @@ export const getQueue = (eventId) => request('GET', `/events/${eventId}/queue`)
 export const getSeats = (eventId) => request('GET', `/events/${eventId}/seats`)
 export const holdSeat = (seatId) => request('POST', `/seats/${seatId}/hold`)
 export const releaseSeat = (seatId) => request('POST', `/seats/${seatId}/release`)
+
+// Demo only: someone else takes this seat, and nobody is told. Does nothing on the real server.
+export const simulateRival = async (seatId) => USE_MOCK && mockRival(seatId)
 
 export const createBooking = (seatId, idempotencyKey, payOk) =>
   request('POST', '/bookings', { seatId, idempotencyKey, payOk })

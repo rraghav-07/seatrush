@@ -1,13 +1,16 @@
 // A fake server that runs in the browser, used until the real backend exists.
-// localStorage plays the database and BroadcastChannel plays Socket.IO.
+// IndexedDB plays the database and BroadcastChannel plays Socket.IO.
 // Only api.js imports this file.
 import { seed } from './mockData.js'
 
-const DB_KEY = 'seatrush-mock-db-2' // delete this key in DevTools to reset the demo data
+const DB_NAME = 'seatrush-mock' // to reset the demo data, delete this in DevTools > Application > IndexedDB
 const CHANNEL = 'seatrush-mock-socket'
 const DELAY_MS = 200 // pretend network delay, so loading states are visible
 
-// Settings, named like the real server's environment variables
+// Settings, named like the real server's environment variables.
+// To test expiry quickly, change 300 to 20, or run this in the browser console:
+// localStorage.setItem('seatrush-hold-seconds', 20)
+const holdSeconds = () => Number(localStorage.getItem('seatrush-hold-seconds')) || 300
 const ADMIT_INTERVAL_MS = 1000
 const ADMIT_BATCH = 2 // users admitted each time
 const ADMIT_TTL_SECONDS = 600 // how long an admission lasts
@@ -23,18 +26,37 @@ const emit = (event, payload, toUserId) => outbox.push({ event, payload, toUserI
 
 // --- Database access ---
 
+// IndexedDB request -> promise
+const done = (request) => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result)
+  request.onerror = () => reject(request.error)
+})
+
+// Opens the browser database once. It has one table, holding one entry: all the data as JSON.
+let opening
+function openDb() {
+  if (!opening) {
+    const request = indexedDB.open(DB_NAME)
+    request.onupgradeneeded = () => request.result.createObjectStore('mock')
+    opening = done(request)
+  }
+  return opening
+}
+
 // Runs work(db) while holding one lock shared by all windows, then saves.
 // Holds, the expiry sweeper and queue admission all use this, so no two of
 // them can read the same old data. It does the job of MongoDB's atomic update.
 // If work() throws, nothing is saved or sent, like an aborted transaction.
+// (localStorage would not be safe here: another window can briefly see old data.)
 function withDb(work) {
-  return navigator.locks.request(DB_KEY, () => {
-    const before = localStorage.getItem(DB_KEY)
-    const db = JSON.parse(before) ?? seed()
+  return navigator.locks.request(DB_NAME, async () => {
+    const store = (await openDb()).transaction('mock', 'readwrite').objectStore('mock')
+    const before = await done(store.get('db'))
+    const db = before ? JSON.parse(before) : seed()
     outbox = []
     const result = work(db)
     const after = JSON.stringify(db)
-    if (after !== before) localStorage.setItem(DB_KEY, after)
+    if (after !== before) await done(store.put(after, 'db'))
     outbox.forEach((message) => sender.postMessage(message)) // tell the windows only after saving
     return result
   })
@@ -61,10 +83,21 @@ function admit(db) {
   }
 }
 
+// Sweeper: puts expired holds back on sale and tells everyone.
+function sweep(db) {
+  for (const seat of db.seats) {
+    if (seat.status === 'held' && isExpired(seat)) {
+      log(db, 'EXPIRED', seat.holdBy, seat)
+      freeSeat(seat)
+    }
+  }
+}
+
 // Starts with the first request, so nothing runs when api.js uses the real server.
 let worker
 function startWorker() {
   worker ??= setInterval(() => withDb((db) => {
+    sweep(db)
     admit(db)
   }), 1000)
 }
@@ -103,6 +136,33 @@ const findEvent = (db, id) => {
   const event = db.events.find((e) => e.id === id)
   if (!event) throw notFound('Event')
   return event
+}
+
+const isExpired = (seat) => Date.parse(seat.holdExpiresAt) <= Date.now()
+
+// Changes a seat's status and queues the live message about it.
+function setSeat(seat, changes) {
+  Object.assign(seat, changes)
+  emit('seat:update', { eventId: seat.eventId, seatNo: seat.seatNo, status: seat.status })
+}
+const freeSeat = (seat) => setSeat(seat, { status: 'available', holdBy: null, holdExpiresAt: null })
+
+const holdFor = (seat, userId) => setSeat(seat, {
+  status: 'held', holdBy: userId, holdExpiresAt: new Date(Date.now() + holdSeconds() * 1000).toISOString(),
+})
+
+function log(db, action, userId, seat, bookingId = null) {
+  db.audit.push({ id: crypto.randomUUID(), action, userId, seatId: seat.id, bookingId, at: new Date().toISOString() })
+}
+
+const findSeat = (db, id) => {
+  const seat = db.seats.find((s) => s.id === id)
+  if (!seat) throw notFound('Seat')
+  return seat
+}
+
+function requireAdmitted(db, eventId, user) {
+  if (!isAdmitted(db, eventId, user.id)) throw new MockError(403, 'NOT_ADMITTED', 'Join the queue first.')
 }
 
 // 1 means next. 0 means not in the queue.
@@ -150,6 +210,33 @@ const routes = {
     const event = findEvent(ctx.db, ctx.id)
     return ok({ position: positionOf(ctx.db.queues[event.id] ?? [], user.id), admitted: isAdmitted(ctx.db, event.id, user.id) })
   },
+
+  // --- Seats ---
+  'GET /events/:id/seats': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const event = findEvent(ctx.db, ctx.id)
+    requireAdmitted(ctx.db, event.id, user)
+    return ok(ctx.db.seats.filter((s) => s.eventId === event.id).map((s) => {
+      const mine = s.status === 'held' && s.holdBy === user.id && !isExpired(s)
+      // holdBy is never sent
+      return { id: s.id, seatNo: s.seatNo, category: s.category, price: s.price, status: s.status, mine, ...(mine && { holdExpiresAt: s.holdExpiresAt }) }
+    }))
+  },
+  'POST /seats/:id/hold': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const seat = findSeat(ctx.db, ctx.id)
+    requireAdmitted(ctx.db, seat.eventId, user)
+    // One held seat per event
+    const other = ctx.db.seats.find((s) => s.eventId === seat.eventId && s.status === 'held' && s.holdBy === user.id)
+    if (other && !isExpired(other)) throw new MockError(409, 'HOLD_LIMIT', `You already hold seat ${other.seatNo}. Pay for it or release it first.`)
+    if (other) freeSeat(other)
+    // The same condition as the hold query in section 8. The lock in withDb makes it atomic.
+    const free = seat.status === 'available' || (seat.status === 'held' && isExpired(seat))
+    if (!free) throw new MockError(409, 'SEAT_UNAVAILABLE', 'This seat was just taken.')
+    holdFor(seat, user.id)
+    log(ctx.db, 'HELD', user.id, seat)
+    return ok({ seatNo: seat.seatNo, holdExpiresAt: seat.holdExpiresAt })
+  },
   // (more routes)
 }
 
@@ -179,6 +266,14 @@ export async function mockSend(method, path, body, token) {
     return { status: err.status, data: { error: { code: err.code, message: err.message } } }
   }
 }
+
+// Demo only: a simulated user takes a seat, but no live message is sent, so this
+// window still shows it as free and its own hold request loses.
+export const mockRival = (seatId) => withDb((db) => {
+  const seat = findSeat(db, seatId)
+  if (seat.status === 'available') holdFor(seat, 'simulated-rival')
+  outbox = []
+})
 
 // --- Fake Socket.IO ---
 

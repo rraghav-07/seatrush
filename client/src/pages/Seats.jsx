@@ -1,0 +1,137 @@
+// The live seat map: loads the seats, applies live updates, and holds a seat.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import * as api from '../api.js'
+import Page from '../components/Page.jsx'
+import SeatMap, { Legend } from '../components/SeatMap.jsx'
+import { ErrorBox, Loading } from '../components/Status.jsx'
+import { money } from '../format.js'
+import { lookOf } from '../seatLook.js'
+
+// Applies one seat:update message. The message never says whose seat it is, so
+// "mine" stays while the seat is held, and is cleared once it is not.
+function applyUpdate(seats, { seatNo, status }) {
+  return seats.map((seat) => (seat.seatNo === seatNo ? { ...seat, status, mine: seat.mine && status === 'held' } : seat))
+}
+
+export default function Seats() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [seats, setSeats] = useState(null)
+  const [selected, setSelected] = useState(null) // seat numbers
+  const [hovered, setHovered] = useState(null)
+  const [notice, setNotice] = useState(location.state?.notice) // e.g. sent here by the payment page
+  const [online, setOnline] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [loseRace, setLoseRace] = useState(false) // demo only
+  const missed = useRef([]) // updates that arrive while the list is loading
+
+  // Shows an error, or goes to the queue if this user has not been let in.
+  const showError = useCallback((err) => {
+    if (err.code === 'NOT_ADMITTED') navigate(`/events/${id}/queue`, { replace: true })
+    else setNotice(err.message)
+  }, [id, navigate])
+
+  // Reads the full list. Updates that came in meanwhile are applied again on
+  // top, because the list may have been read just before them.
+  const load = useCallback(async () => {
+    missed.current = []
+    try {
+      const list = await api.getSeats(id)
+      setSeats(missed.current.reduce(applyUpdate, list))
+    } catch (err) {
+      showError(err)
+    }
+  }, [id, showError])
+
+  useEffect(() => {
+    const socket = api.connectSocket()
+    // On the first connection and every reconnection: join the room, reload all seats
+    socket.on('connect', () => {
+      setOnline(true)
+      socket.emit('event:join', { eventId: id })
+      load()
+    })
+    socket.on('disconnect', () => setOnline(false))
+    socket.on('connect_error', () => setOnline(false))
+    socket.on('seat:update', (msg) => {
+      if (msg.eventId !== id) return
+      missed.current.push(msg)
+      setSeats((all) => all && applyUpdate(all, msg))
+    })
+    return () => socket.disconnect()
+  }, [id, load])
+
+  async function hold(seat) {
+    setBusy(true)
+    setNotice(null)
+    try {
+      if (loseRace) await api.simulateRival(seat.id)
+      const { seatNo, holdExpiresAt } = await api.holdSeat(seat.id)
+      // Only this response tells us the seat is ours
+      setSeats((all) => all.map((s) => (s.seatNo === seatNo ? { ...s, status: 'held', mine: true, holdExpiresAt } : s)))
+    } catch (err) {
+      if (err.code === 'SEAT_UNAVAILABLE') setNotice(`Seat ${seat.seatNo} was just taken by someone else. Pick another one.`)
+      else showError(err)
+      if (err.code !== 'NETWORK') load()
+    }
+    setLoseRace(false)
+    setBusy(false)
+  }
+
+  const mine = seats?.find((seat) => seat.mine)
+  const shown = seats?.find((seat) => seat.seatNo === (hovered ?? selected))
+
+  return (
+    <Page title="Pick your seat">
+      {!online && <ErrorBox error={{ message: 'Connection lost. The map may be out of date until we reconnect.' }} />}
+      {notice && <div className="mb-4"><ErrorBox error={{ message: notice }} onRetry={seats ? undefined : () => { setNotice(null); load() }} /></div>}
+      {!seats && !notice && <Loading label="Loading seats" />}
+      {seats && (
+        <div className="grid items-start gap-6 md:grid-cols-[1fr_300px]">
+          <div className="grid min-w-0 gap-5">
+            <Legend />
+            <SeatMap seats={seats} selected={selected} onSelect={setSelected} onHover={setHovered} />
+          </div>
+
+          <aside aria-label="Your choice" className="card sticky bottom-2 p-5 md:top-4 md:bottom-auto">
+            {mine && <HoldPanel seat={mine} />}
+            {!mine && !shown && <p className="text-lg">Pick a green seat to see its price and hold it.</p>}
+            {shown && !shown.mine && <SeatInfo seat={shown} small={Boolean(mine)} />}
+            {!mine && shown?.status === 'available' && (
+              <button type="button" className="btn btn-main mt-4 w-full" disabled={busy} onClick={() => hold(shown)}>
+                {busy ? 'Holding…' : `Hold ${shown.seatNo} for ${money(shown.price)}`}
+              </button>
+            )}
+          </aside>
+        </div>
+      )}
+      {api.USE_MOCK && seats && !mine && (
+        <div className="mt-8 border-t border-line pt-5">
+          <button type="button" className="btn btn-plain" aria-pressed={loseRace} onClick={() => setLoseRace(!loseRace)}>Simulate losing the race</button>
+          <p className="mt-2 text-sm text-muted">{loseRace ? 'On. Someone will take the next seat you try to hold, just before you.' : 'Demo: makes someone else take the next seat you try to hold.'}</p>
+        </div>
+      )}
+    </Page>
+  )
+}
+
+function SeatInfo({ seat, small }) {
+  return (
+    <p data-info className={small ? 'mt-4 border-t border-line pt-3' : ''}>
+      <strong className={`font-display ${small ? 'text-xl' : 'text-4xl'}`}>{seat.seatNo}</strong>
+      <span className="ml-3">{seat.category}, {money(seat.price)}</span>
+      <span className="block text-muted">{lookOf(seat).label}</span>
+    </p>
+  )
+}
+
+function HoldPanel({ seat }) {
+  return (
+    <div data-hold>
+      <p><strong className="font-display text-4xl">{seat.seatNo}</strong> <span className="ml-2">is held for you</span></p>
+      <p className="text-muted">{seat.category}, {money(seat.price)}</p>
+    </div>
+  )
+}
