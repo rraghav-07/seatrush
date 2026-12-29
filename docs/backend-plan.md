@@ -6,7 +6,7 @@ The backend is built in four groups, with approval before each one. It follows `
 |---|---|---|
 | A | M0 to M2: setup, accounts, events and seats, seed script | Done: all 25 tests and the manual checks passed |
 | B | M3 to M6: naive baseline, atomic hold, expiry, booking | Done: all 52 tests passed (25 from group A, 27 new). Comparison in `results/compare-holds.md` |
-| C | M7 and M8: live updates, waiting room, queue demo | Not started |
+| C | M7 and M8: live updates, waiting room, queue demo | Done: all 101 tests, lint, the build and the manual checks passed (52 tests from before, 49 new). Live update times in `results/live-updates.md` |
 | D | M10: analytics, audit log, users. Then switch off the mock | Not started |
 
 Not in these groups: load tests (M11), bot detection (M12) and the README (M13).
@@ -21,13 +21,13 @@ Not in these groups: load tests (M11), bot detection (M12) and the README (M13).
 
 | Folder in `server/` | Group A | Later |
 |---|---|---|
-| `src/` | `index`, `app`, `config`, `db`, `redis`, `errors` | B: `repeat` |
+| `src/` | `index`, `app`, `config`, `db`, `redis`, `errors` | B: `repeat`. C: `server` |
 | `src/middleware/` | `auth` | C: `admitted` |
 | `src/models/` | `User`, `Event`, `Seat` | B: `Booking`, `Payment`, `AuditLog` |
 | `src/routes/` | `auth`, `events` | B: `seats`, `bookings`, `naive`. C: `queue`. D: `organiser`, `admin` |
 | `src/services/` | `eventService` | B: `naiveHold`, `holdService`, `bookingService`, `sweeper`. C: `waitingRoom` |
 | `src/realtime/` | | C: `socket`, `changeStream` |
-| `scripts/` | `seed` | B: `compareHolds`. C: `demo` |
+| `scripts/` | `seed` | B: `compareHolds`. C: `demo`, `simulatedUsers` |
 | `test/` | `test.env`, `helpers`, `safety`, `m0`, `m1`, `m2` | One file per milestone |
 
 ## Settings
@@ -51,8 +51,9 @@ The database name `seatrush` is set in code and wins over any name inside `MONGO
 ## Startup and health
 
 1. Connect to MongoDB, then create missing indexes with `createIndexes()`. It never drops one. If one fails, stop with a clear error.
-2. Connect to Redis. Give up after 10 seconds.
-3. Only then accept requests.
+2. Connect to Redis. Give up after 10 seconds. Then check with 20 read-only scripts that keys with the same hash tag can be used together. If not, stop with a clear error.
+3. Open the change stream.
+4. Only then accept requests and socket connections.
 
 `GET /health` pings both databases at the same time, waits at most 2 seconds, and always returns 200 with `up` or `down` for each. Losing a database later does not stop the server, and both clients reconnect by themselves.
 
@@ -62,13 +63,13 @@ Errors are always `{ error: { code, message } }`. Every route with a role can al
 
 | Endpoint | Role | Success | Other errors | Group |
 |---|---|---|---|---|
-| `GET /health` | none | 200 `{mongo, redis}` | | A |
+| `GET /health` | none | 200 `{mongo, redis}`, and `demo: true` only during `npm run demo` | | A, demo in C |
 | `POST /auth/register` | none | 201 `{user, token}` | `VALIDATION` | A |
 | `POST /auth/login` | none | 200 `{token, user}` | `UNAUTHENTICATED` | A |
 | `GET /events`, `GET /events/:id` | none | 200 | `NOT_FOUND` | A |
 | `POST /events` | organiser, admin | 201 event | `VALIDATION` | A |
 | `GET /events/:id/seats` | customer, admitted | 200 seats | `NOT_FOUND`, `NOT_ADMITTED` | A, admission in C |
-| `POST /naive/seats/:id/hold` | customer | 200, only if `NAIVE_ROUTES=true` | `NOT_FOUND`, `SEAT_UNAVAILABLE`, `HOLD_LIMIT` | B |
+| `POST /naive/seats/:id/hold` | customer, admitted | 200, only if `NAIVE_ROUTES=true` | `NOT_FOUND`, `NOT_ADMITTED`, `SEAT_UNAVAILABLE`, `HOLD_LIMIT` | B, admission in C |
 | `POST /seats/:id/hold` | customer, admitted | 200 `{seatNo, holdExpiresAt}` | `NOT_FOUND`, `NOT_ADMITTED`, `SEAT_UNAVAILABLE`, `HOLD_LIMIT` | B, admission in C |
 | `POST /seats/:id/release` | customer | 200 `{released: true}` | `NOT_FOUND`, `NOT_HOLDER` | B |
 | `POST /bookings` | customer | 201 new, 200 repeated key, 200 `{released: true}` if the payment failed | `VALIDATION`, `NOT_FOUND`, `HOLD_EXPIRED`, `NOT_HOLDER` | B |
@@ -132,24 +133,33 @@ There is never a TTL index on `seats`: it would delete the seats.
 
 | Redis key | Type | Use |
 |---|---|---|
-| `queue:{eventId}` | sorted set, score is join time | The waiting line |
-| `admitted:{eventId}:{userId}` | string with expiry | Proof of admission |
+| `queue:{eventId}` | sorted set, score is the join number | The waiting line |
+| `joins:{eventId}` | counter | The last join number given out |
+| `admitted:{eventId}:userId` | string with expiry | Proof of admission |
 | `queues` | set of event ids | Tells the worker which queues to check |
 
-- **Joining:** a user who is already admitted is not queued. Otherwise the user (`ZADD NX`) and the event id are added in one `MULTI`. Ids are never removed from `queues` when a queue looks empty, because someone could be joining at that moment.
+The braces around the event id are part of the key. They are a Redis hash tag: all keys of one event live in the same slot, so a script or `MULTI` may use them together, also on a sharded database. `queues` is in another slot, so it is always used on its own.
+
+- **Joining:** first the event id is added to `queues`, so no queue is ever unknown to the worker. Then one Lua script does the rest in a single step. A user who is already admitted is not queued. A new user gets the next join number, and someone who is already waiting keeps their place. Ids are never removed from `queues` when a queue looks empty, because someone could be joining at that moment.
 - **Admission worker:** read the first users, then set their `admitted` keys and remove them from the queue in one `MULTI`. With `ZPOPMIN` first, as in section 16, a crash in between would lose them. Like the sweeper, it never overlaps itself and survives a failed run.
+- **Unanswered admissions:** if Redis does not answer, the worker keeps trying to let in the same users before anyone else in that queue. It remembers them only in memory, so a server restart ends the retries. What happens then depends on whether `letIn()` ran in Redis:
+  - **It never ran:** the original users are still at the front of the queue.
+  - **It ran, and the admission is still valid:** they are in, and find out when their page reconnects.
+  - **It ran, but the admission expired while the server was down:** they must join the queue again and may get a later place. Nobody is locked out. We accept the last case and add no storage for it.
+- **`MOVED` and `CROSSSLOT`:** these errors of a sharded Redis database stop the server at startup. If one appears later, the request returns `SERVER_ERROR`, the terminal explains the problem, and no place or admission is reported as successful. The original text is never printed, because it can contain a server address. safeError() handles both cases: the error itself, and errors listed in replies by a failed MULTI. This was not tested on a sharded database.
+- **Slow Redis:** every waiting room command waits at most 2 seconds. After an outage of Redis, all socket connections are dropped, so the pages join again and reload.
 
 | Socket.IO event | Payload | Goes to |
 |---|---|---|
-| `event:join` (from client) | `{eventId}` | joins room `event:{eventId}` |
+| `event:join` (from client) | `{eventId}` | joins room `event:{eventId}` if admitted, and answers `{ok: true}` or `{ok: false, code}` |
 | `seat:update` | `{eventId, seatNo, status}` | `event:{eventId}` |
 | `queue:position` | `{eventId, position}` | `user:{userId}` |
 | `queue:admitted` | `{eventId}` | `user:{userId}` |
 
 - **Change stream:** the only source of `seat:update`. After an error it continues from the last resume token. If that is no longer valid, it starts fresh and makes the clients reload their seats, by dropping their connections at network level. Socket.IO clients reconnect after that, but not after a normal server disconnect.
-- **Expired login:** the socket is accepted but gets no rooms or messages. The page's next request gets a 401 and logs out. If the socket were refused, the page would wait forever.
-- **Queue demo:** `npm run demo` starts the server with 12 simulated users, labelled as simulated, and 1 admission every 2 seconds. It refuses to start if `NODE_ENV` is `production`. The normal queue code has no fake users.
-- **Possible frontend change, to be approved first:** the queue page shows its "simulated" note only in mock mode. Showing it during `npm run demo` needs a small change in `Queue.jsx`.
+- **Server restart:** the resume token is kept only in memory, so it does not survive a restart. It isn't needed: a restart ends every socket, so browsers reconnect, join again and reload all seats. The server opens the change stream before it accepts connections, so no change is missed after the reload.
+- **Expired login:** a socket without a valid token is refused with `UNAUTHENTICATED`, and the page logs out. When a token expires during a connection, the server cuts the connection, and the next try is refused.
+- **Queue demo:** `npm run demo` starts the server with 12 simulated users ahead of the first person in each event's queue, and 1 admission every 2 seconds. They exist only in Redis and cannot log in, hold or book. The queue page labels them as simulated, because `/health` returns `demo: true`. The demo uses only Redis keys that start with `demo:`, and clears those at each start. It refuses to start if `NODE_ENV` is `production`. The normal queue code has no fake users.
 - One server process is assumed.
 
 ## Group D: analytics, admin, and the real site

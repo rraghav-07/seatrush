@@ -11,6 +11,7 @@ export default function Queue() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { data: event } = useLoad(api.getEvent, id) // only for its title, type and photo
+  const { data: health } = useLoad(api.getHealth) // only for the demo note, so an error is ignored
   const [position, setPosition] = useState(null)
   const [start, setStart] = useState(1) // the first position we saw, for the progress bar
   const [error, setError] = useState(null)
@@ -71,7 +72,7 @@ export default function Queue() {
           </section>
         </div>
       )}
-      {api.USE_MOCK && <p className="mt-4 text-sm text-muted">Demo: the people ahead of you are simulated.</p>}
+      {(api.USE_MOCK || health?.demo) && <p className="mt-4 text-sm text-muted">Demo: the people ahead of you are simulated.</p>}
     </Page>
   )
 }

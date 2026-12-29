@@ -8,8 +8,9 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node scripts/seed.js",
-    "test": "node --test --test-concurrency=1 test/safety.test.js test/m0.test.js test/m1.test.js test/m2.test.js test/m3.test.js test/m4.test.js test/m5.test.js test/m6.test.js",
-    "compare": "node scripts/compareHolds.js"
+    "test": "node --test --test-concurrency=1 test/safety.test.js test/m0.test.js test/m1.test.js test/m2.test.js test/m3.test.js test/m4.test.js test/m5.test.js test/m6.test.js test/m7.test.js test/m8.test.js",
+    "compare": "node scripts/compareHolds.js",
+    "demo": "node scripts/demo.js"
   },
   "keywords": [],
   "author": "",
@@ -22,6 +23,10 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.14.1",
     "redis": "^6.4.0",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

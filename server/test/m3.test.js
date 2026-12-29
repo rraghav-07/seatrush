@@ -23,7 +23,7 @@ test('the naive routes are off by default', async () => {
 test('two parallel naive holds can both succeed', async (t) => {
   await listen({ naive: true })
   let doubleHolds = 0
-  for (const [seatId] of await makeEvents(ROUNDS)) {
+  for (const [seatId] of await makeEvents(ROUNDS, 1, [asha, ravi])) {
     const replies = await Promise.all([naive(seatId, asha), naive(seatId, ravi)])
     // A round that shows no bug must be a normal refusal, nothing else
     for (const { status, data } of replies) if (status !== 200) assert.equal(data.error.code, 'SEAT_UNAVAILABLE')
@@ -34,7 +34,7 @@ test('two parallel naive holds can both succeed', async (t) => {
 })
 
 test('one after the other, the second naive hold is refused', async () => {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [asha, ravi])
   assert.equal((await naive(seatId, asha)).status, 200)
   const { status, data } = await naive(seatId, ravi)
   assert.equal(status, 409)
@@ -42,7 +42,7 @@ test('one after the other, the second naive hold is refused', async () => {
 })
 
 test('a second seat in the same event gives HOLD_LIMIT, not a 500', async () => {
-  const [[first, second]] = await makeEvents(1, 2)
+  const [[first, second]] = await makeEvents(1, 2, [asha])
   assert.equal((await naive(first, asha)).status, 200)
   const { status, data } = await naive(second, asha)
   assert.equal(status, 409)

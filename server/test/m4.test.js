@@ -22,7 +22,7 @@ function assertError({ status, data }, expectedStatus, code) {
 }
 
 test('100 rounds: two users, one seat, exactly one winner', async (t) => {
-  const events = await makeEvents(100)
+  const events = await makeEvents(100, 1, [asha, ravi])
   for (const [seatId] of events) {
     const replies = await Promise.all([hold(seatId, asha), hold(seatId, ravi)])
     const winner = replies.findIndex(({ status }) => status === 200)
@@ -37,7 +37,7 @@ test('100 rounds: two users, one seat, exactly one winner', async (t) => {
 })
 
 test('20 rounds: one user, two seats at once, only one hold', async () => {
-  for (const seatIds of await makeEvents(20, 2)) {
+  for (const seatIds of await makeEvents(20, 2, [asha])) {
     const replies = await Promise.all(seatIds.map((seatId) => hold(seatId, asha)))
     const winner = replies.findIndex(({ status }) => status === 200)
     assert.notEqual(winner, -1, 'no seat was held')
@@ -47,7 +47,7 @@ test('20 rounds: one user, two seats at once, only one hold', async () => {
 })
 
 test('HOLD_LIMIT names the seat you hold, also if you ask for the same one again', async () => {
-  const [[first, second]] = await makeEvents(1, 2)
+  const [[first, second]] = await makeEvents(1, 2, [asha])
   assert.equal((await hold(first, asha)).data.seatNo, 'A1')
   for (const seatId of [first, second]) {
     const reply = await hold(seatId, asha)
@@ -57,7 +57,7 @@ test('HOLD_LIMIT names the seat you hold, also if you ask for the same one again
 })
 
 test('only the holder can release a seat, and then it is free', async () => {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [asha, ravi])
   await hold(seatId, asha)
   assertError(await release(seatId, ravi), 409, 'NOT_HOLDER')
   assert.deepEqual(await release(seatId, asha), { status: 200, data: { released: true } })
@@ -79,7 +79,7 @@ test('unknown seats, guests and other roles are refused', async () => {
 })
 
 test('a hold still counts if its audit entry cannot be written', async () => {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [asha])
   const broken = mock.method(AuditLog, 'insertMany', async () => { throw new Error('made to fail by the test') })
   const quiet = mock.method(console, 'error', () => {})
   try {

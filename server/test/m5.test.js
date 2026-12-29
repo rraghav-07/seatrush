@@ -23,7 +23,7 @@ const actions = async (seatId) =>
   (await AuditLog.find({ seatId }).sort({ _id: 1 })).map((entry) => [entry.action, String(entry.userId)])
 
 test('the sweeper frees a real 10-second hold in time', async (t) => {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [asha, ravi])
   const { data } = await hold(seatId, asha)
   const end = Date.parse(data.holdExpiresAt)
   assert.ok(Math.abs(end - Date.now() - 10_000) < 2000, 'the hold should last 10 seconds')
@@ -49,7 +49,7 @@ test('the sweeper frees a real 10-second hold in time', async (t) => {
 })
 
 test('without the sweeper, an expired hold can still be taken over', async () => {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [asha, ravi])
   await hold(seatId, asha)
   assert.equal((await hold(seatId, ravi)).status, 409) // not expired yet
   await expireHold(seatId)
@@ -58,7 +58,7 @@ test('without the sweeper, an expired hold can still be taken over', async () =>
 })
 
 test('your own expired hold does not block you', async () => {
-  const [[first, second]] = await makeEvents(1, 2)
+  const [[first, second]] = await makeEvents(1, 2, [asha])
   await hold(first, asha)
   await expireHold(first)
   assert.equal((await hold(second, asha)).status, 200)
@@ -67,7 +67,7 @@ test('your own expired hold does not block you', async () => {
 })
 
 test('a sweep frees only expired holds', async () => {
-  const [[expired], [active]] = await makeEvents(2)
+  const [[expired], [active]] = await makeEvents(2, 1, [asha])
   await hold(expired, asha)
   await hold(active, asha)
   await expireHold(expired)

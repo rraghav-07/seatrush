@@ -6,6 +6,7 @@ import { makeUser, send, startTests, stopTests } from './helpers.js'
 import { Event } from '../src/models/Event.js'
 import { Seat } from '../src/models/Seat.js'
 import { createEvent } from '../src/services/eventService.js'
+import { letIn } from '../src/services/waitingRoom.js'
 
 let organiser
 let customer
@@ -81,6 +82,8 @@ test('events are listed by date, and unknown ones give NOT_FOUND', async () => {
 
 test('the seat list is in order and never says who holds a seat', async () => {
   const { data: event } = await post({ layout: TEN_BY_TEN })
+  const other = await makeUser('customer')
+  await letIn(event.id, [customer.id, other.id]) // the seat list needs admission
   const holdExpiresAt = new Date(Date.now() + 60_000)
   await Seat.updateOne({ eventId: event.id, seatNo: 'A2' }, { status: 'held', holdBy: customer.id, holdExpiresAt })
 
@@ -90,7 +93,6 @@ test('the seat list is in order and never says who holds a seat', async () => {
   assert.equal(seats[1].mine, true)
   assert.equal(seats[1].holdExpiresAt, holdExpiresAt.toISOString())
 
-  const other = await makeUser('customer')
   const { data: theirs } = await send('GET', `/events/${event.id}/seats`, { token: other.token })
   assert.equal(theirs[1].status, 'held')
   assert.equal(theirs[1].mine, false)

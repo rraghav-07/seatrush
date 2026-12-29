@@ -90,5 +90,25 @@ export const getUsers = () => request('GET', '/admin/users')
 // Both versions offer the same on(), emit() and disconnect().
 export function connectSocket() {
   const token = getToken()
-  return USE_MOCK ? mockSocket(token) : io(BASE_URL, { auth: { token } })
+  if (USE_MOCK) return mockSocket(token)
+  const socket = io(BASE_URL, { auth: { token } })
+  // The server refused our login token: log out, like on any 401
+  socket.on('connect_error', (err) => {
+    if (err.data?.code !== 'UNAUTHENTICATED') return
+    socket.disconnect()
+    handle401()
+  })
+  return socket
+}
+
+// Joins the live room of an event. Like request(), it throws an ApiError if that fails.
+const JOIN_ERRORS = { NOT_ADMITTED: 'Join the queue first.', NOT_FOUND: 'Event not found.' }
+export async function joinEvent(socket, eventId) {
+  let timer
+  const answer = await new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false, code: 'NO_ANSWER' }), 5000)
+    socket.emit('event:join', { eventId }, resolve)
+  })
+  clearTimeout(timer)
+  if (!answer.ok) throw new ApiError(0, answer.code, JOIN_ERRORS[answer.code] ?? 'Cannot connect to the live seat map. Please try again.')
 }

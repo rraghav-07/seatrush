@@ -3,6 +3,7 @@ import { Router } from 'express'
 import mongoose from 'mongoose'
 import { z } from 'zod'
 import { invalid, notFound } from '../errors.js'
+import { admittedToEvent } from '../middleware/admitted.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { Event } from '../models/Event.js'
 import { Seat } from '../models/Seat.js'
@@ -82,10 +83,7 @@ eventRoutes.post('/', requireAuth, requireRole('organiser', 'admin'), async (req
   res.status(201).json(await createEvent({ ...data, organiserId: req.user.id }))
 })
 
-// Group C adds the waiting room check here (NOT_ADMITTED).
-eventRoutes.get('/:id/seats', requireAuth, requireRole('customer'), async (req, res) => {
-  checkId(req.params.id)
-  if (!await Event.exists({ _id: req.params.id })) throw notFound('Event')
+eventRoutes.get('/:id/seats', requireAuth, requireRole('customer'), admittedToEvent, async (req, res) => {
   // Ids grow in the order the seats were made, so this gives A1, A2, ... A10
   const seats = await Seat.find({ eventId: req.params.id }).sort({ _id: 1 })
   res.json(seats.map((seat) => seatView(seat, req.user.id)))

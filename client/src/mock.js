@@ -406,7 +406,22 @@ export function mockSocket(token) {
 
   return {
     on(event, fn) { (handlers[event] ??= []).push(fn) },
-    emit(event, payload) { if (event === 'event:join') joined.add(payload.eventId) },
+    // Like the real server: only admitted users get into the room, and the answer says so
+    async emit(event, { eventId }, answer) {
+      if (event !== 'event:join') return
+      let result
+      try {
+        result = await withDb((db) => {
+          if (!db.events.some((e) => e.id === eventId)) return { ok: false, code: 'NOT_FOUND' }
+          return isAdmitted(db, eventId, userId) ? { ok: true } : { ok: false, code: 'NOT_ADMITTED' }
+        })
+      } catch {
+        result = { ok: false, code: 'SERVER_ERROR' }
+      }
+      if (!navigator.onLine) return // the answer is lost
+      if (result.ok) joined.add(eventId)
+      answer?.(result)
+    },
     disconnect() {
       clearTimeout(firstConnect)
       channel.close()

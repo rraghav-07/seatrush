@@ -22,9 +22,9 @@ after(stopTests)
 const pay = (user, seatId, idempotencyKey = randomUUID(), payOk = true) =>
   send('POST', '/bookings', { token: user.token, body: { seatId, idempotencyKey, payOk } })
 
-// Makes a new event with one seat and holds it
+// Makes a new event with one seat, lets the user in and holds the seat
 async function heldSeat(user) {
-  const [[seatId]] = await makeEvents(1)
+  const [[seatId]] = await makeEvents(1, 1, [user])
   assert.equal((await send('POST', `/seats/${seatId}/hold`, { token: user.token })).status, 200)
   return seatId
 }

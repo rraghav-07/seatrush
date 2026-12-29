@@ -1,7 +1,10 @@
 // npm run compare: fires parallel holds at the naive and the atomic route and prints
 // what really happened, side by side. For more rounds or users: npm run compare -- 100 10
 // It uses only seatrush_test, like the tests, so do not run it together with npm test.
-import { listen, makeEvents, makeUser, send, startTests, stopTests } from '../test/helpers.js'
+// It only prints and never writes a file. docs/results/compare-holds.md is the saved record
+// of one run; save new results in a new file.
+import { eventOf, listen, makeEvents, makeUser, send, startTests, stopTests } from '../test/helpers.js'
+import { letIn } from '../src/services/waitingRoom.js'
 
 const [rounds = 50, users = 5] = process.argv.slice(2).map(Number)
 const ROUTES = { naive: '/naive/seats', atomic: '/seats' }
@@ -87,7 +90,12 @@ try {
 
   for (let round = 0; round < rounds; round++) {
     const order = round % 2 === 0 ? ['naive', 'atomic'] : ['atomic', 'naive'] // take turns going first
-    for (const [i, route] of order.entries()) await playRound(route, events[round * 2 + i][0], people)
+    for (const [i, route] of order.entries()) {
+      const [seatId] = events[round * 2 + i]
+      // Just before each round, so no admission runs out in a long run. It is not part of the measured time.
+      await letIn(await eventOf(seatId), people.map(({ id }) => id))
+      await playRound(route, seatId, people)
+    }
   }
   print()
 } catch (err) {

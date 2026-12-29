@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
+import { StartupError } from './errors.js'
 
 const pathOf = (file) => fileURLToPath(new URL(`../${file}`, import.meta.url))
 const REQUIRED = ['MONGODB_URI', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_USERNAME', 'REDIS_PASSWORD', 'REDIS_TLS', 'JWT_SECRET']
@@ -9,16 +10,20 @@ const REQUIRED = ['MONGODB_URI', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_USERNAME', '
 // Stops before anything connects. Errors name the setting, never its value.
 export function checkSettings(settings, isTest) {
   const missing = REQUIRED.filter((name) => !settings[name]?.trim())
-  if (missing.length > 0) throw new Error(`Missing settings: ${missing.join(', ')}. Add them to server/.env.`)
-  if (!['true', 'false'].includes(settings.REDIS_TLS.trim())) throw new Error('REDIS_TLS must be the text true or false.')
+  if (missing.length > 0) throw new StartupError(`Missing settings: ${missing.join(', ')}. Add them to server/.env.`)
+  if (!['true', 'false'].includes(settings.REDIS_TLS.trim())) throw new StartupError('REDIS_TLS must be the text true or false.')
   if (!isTest) return
-  if (settings.TEST_DB_NAME !== 'seatrush_test') throw new Error('Tests need TEST_DB_NAME=seatrush_test in test/test.env.')
-  if (settings.REDIS_PREFIX !== 'test:') throw new Error('Tests need REDIS_PREFIX=test: in test/test.env.')
+  if (settings.TEST_DB_NAME !== 'seatrush_test') throw new StartupError('Tests need TEST_DB_NAME=seatrush_test in test/test.env.')
+  if (settings.REDIS_PREFIX !== 'test:') throw new StartupError('Tests need REDIS_PREFIX=test: in test/test.env.')
 }
 
 // test/helpers.js turns test mode on before this file is loaded
 const isTest = process.env.NODE_ENV === 'test'
+// Only scripts/demo.js sets this. It is read before .env loads, so .env cannot turn it on.
+const isDemo = process.env.DEMO_QUEUE === 'true'
 dotenv.config({ path: pathOf('.env'), quiet: true })
+// After .env, because NODE_ENV could be set there
+if (isDemo && process.env.NODE_ENV === 'production') throw new StartupError('The demo never runs in production.')
 
 const settings = {
   ...process.env,
@@ -33,7 +38,7 @@ checkSettings(settings, isTest)
 const get = (name, fallback) => settings[name]?.trim() || fallback
 const getNumber = (name, fallback) => {
   const value = Number(get(name, fallback))
-  if (!(value > 0)) throw new Error(`${name} must be a number above 0.`)
+  if (!(value > 0)) throw new StartupError(`${name} must be a number above 0.`)
   return value
 }
 
@@ -49,12 +54,17 @@ export const config = {
     // Only the exact text "true" enables TLS. The text "false" disables it.
     tls: get('REDIS_TLS') === 'true',
   },
-  redisPrefix: isTest ? settings.REDIS_PREFIX : '',
+  // Tests: "test:". Demo: exactly "demo:". Normal server: no prefix.
+  redisPrefix: isTest ? settings.REDIS_PREFIX : isDemo ? 'demo:' : '',
+  demo: isDemo, // /health then says demo: true
   jwtSecret: get('JWT_SECRET'),
   jwtExpiresIn: get('JWT_EXPIRES_IN', '1h'),
   port: Number(get('PORT', 4000)),
   clientOrigin: get('CLIENT_ORIGIN', 'http://localhost:5173'),
   holdSeconds: getNumber('HOLD_SECONDS', 300),
   sweepIntervalMs: getNumber('SWEEP_INTERVAL_MS', 1000),
+  admitIntervalMs: getNumber('ADMIT_INTERVAL_MS', 1000),
+  admitBatch: getNumber('ADMIT_BATCH', 20), // users let in per turn, for each event
+  admitTtlSeconds: getNumber('ADMIT_TTL_SECONDS', 600), // how long an admission lasts
   naiveRoutes: get('NAIVE_ROUTES') === 'true', // off unless it is exactly "true"
 }

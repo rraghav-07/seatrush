@@ -9,6 +9,7 @@ import { authRoutes } from './routes/auth.js'
 import { bookingRoutes } from './routes/bookings.js'
 import { eventRoutes } from './routes/events.js'
 import { naiveRoutes } from './routes/naive.js'
+import { queueRoutes } from './routes/queue.js'
 import { seatRoutes } from './routes/seats.js'
 
 // A live check. No answer within 2 seconds counts as down.
@@ -27,10 +28,11 @@ export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive 
 
   app.get('/health', async (req, res) => {
     const [mongo, redis] = await Promise.all([check(mongoPing), check(redisPing)])
-    res.json({ mongo, redis })
+    res.json({ mongo, redis, ...(config.demo && { demo: true }) }) // the queue page then shows its demo note
   })
   app.use('/auth', authRoutes)
   app.use('/events', eventRoutes)
+  app.use('/events', queueRoutes)
   app.use('/seats', seatRoutes)
   app.use('/bookings', bookingRoutes)
   if (naive) app.use('/naive', naiveRoutes)

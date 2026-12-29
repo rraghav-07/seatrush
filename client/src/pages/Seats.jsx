@@ -40,6 +40,11 @@ export default function Seats() {
   const [busy, setBusy] = useState(false)
   const [loseRace, setLoseRace] = useState(false) // demo only
   const missed = useRef([]) // updates that arrive while the list is loading
+  const [joinError, setJoinError] = useState(null) // not in the live room
+  const socketRef = useRef(null)
+  // These count up, so an answer to an older join or load is ignored
+  const joins = useRef(0)
+  const loads = useRef(0)
 
   // Shows an error, or goes to the queue if this user has not been let in.
   const showError = useCallback((err) => {
@@ -50,32 +55,54 @@ export default function Seats() {
   // Reads the full list. Updates that came in meanwhile are applied again on
   // top, because the list may have been read just before them.
   const load = useCallback(async () => {
+    const turn = ++loads.current
     missed.current = []
     try {
       const list = await api.getSeats(id)
-      setSeats(missed.current.reduce(applyUpdate, list))
+      if (turn === loads.current) setSeats(missed.current.reduce(applyUpdate, list))
     } catch (err) {
-      showError(err)
+      if (turn === loads.current) showError(err)
     }
   }, [id, showError])
 
+  // Joins the live room first and loads the seats after that, so no change is missed.
+  const join = useCallback(async () => {
+    const turn = ++joins.current
+    setJoinError(null)
+    try {
+      await api.joinEvent(socketRef.current, id)
+      if (turn === joins.current) load()
+    } catch (err) {
+      if (turn !== joins.current) return
+      if (['NOT_ADMITTED', 'NOT_FOUND'].includes(err.code)) showError(err)
+      else setJoinError(err)
+    }
+  }, [id, load, showError])
+
   useEffect(() => {
     const socket = api.connectSocket()
+    socketRef.current = socket
     // On the first connection and every reconnection: join the room, reload all seats
     socket.on('connect', () => {
       setOnline(true)
-      socket.emit('event:join', { eventId: id })
-      load()
+      join()
     })
-    socket.on('disconnect', () => setOnline(false))
+    socket.on('disconnect', () => {
+      joins.current += 1 // an answer that is still on its way no longer counts
+      setOnline(false)
+    })
     socket.on('connect_error', () => setOnline(false))
     socket.on('seat:update', (msg) => {
       if (msg.eventId !== id) return
       missed.current.push(msg)
       setSeats((all) => all && applyUpdate(all, msg))
     })
-    return () => socket.disconnect()
-  }, [id, load])
+    return () => {
+      joins.current += 1
+      loads.current += 1
+      socket.disconnect()
+    }
+  }, [id, join])
 
   async function hold(seat) {
     setBusy(true)
@@ -122,8 +149,9 @@ export default function Seats() {
   return (
     <Page small event={event} title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
       {!online && <ErrorBox error={{ message: 'Connection lost. The map may be out of date until we reconnect.' }} />}
-      {!seats && notice && <ErrorBox error={{ message: notice }} onRetry={() => { setNotice(null); load() }} />}
-      {!seats && !notice && <Loading label="Loading seats" />}
+      {online && joinError && <ErrorBox error={joinError} onRetry={join} />}
+      {!seats && !joinError && notice && <ErrorBox error={{ message: notice }} onRetry={() => { setNotice(null); join() }} />}
+      {!seats && !joinError && !notice && <Loading label="Loading seats" />}
       {seats && (
         <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_380px]">
           {/* A card from tablets up. A phone needs the full width for the seats. */}

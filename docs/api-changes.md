@@ -55,6 +55,20 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 
 A booking's `status` is `confirmed`. `POST /seats/:id/release` returns `{ released: true }`.
 
+**`GET /health`** also returns `demo: true`, but only while `npm run demo` is running. The queue page then says that the people ahead are simulated.
+
+## Socket.IO
+
+- **Login.** The client sends its token as `auth: { token }`. If it is missing, invalid or expired, the connection is refused, and the client gets `connect_error` with `err.data.code` set to `UNAUTHENTICATED`. The page then logs out, as after any 401. When a token expires during a connection, the server cuts the connection. The client reconnects and is refused in the same way.
+- **`event:join`** now has an answer. The client may load the seats only after `{ ok: true }`.
+
+| Answer | Meaning |
+|---|---|
+| `{ ok: true }` | In the room. Updates arrive from now on |
+| `{ ok: false, code: 'NOT_ADMITTED' }` | Join the queue first |
+| `{ ok: false, code: 'NOT_FOUND' }` | No such event |
+| `{ ok: false, code: 'SERVER_ERROR' }` | Something failed on the server. Try again |
+
 ## New rule: one held seat per event
 
 A customer can hold only one seat per event at a time. If they already have an unexpired hold in that event, `POST /seats/:id/hold` returns a new error code:
@@ -87,6 +101,8 @@ If `payOk` is true and the same user has already booked this seat, `POST /bookin
 |---|---|---|
 | Section 16: call `Model.syncIndexes()` at startup | Call `createIndexes()` for each model and wait for it before accepting requests | `syncIndexes()` also deletes every index that is not in the code, such as one added by hand. `createIndexes()` never deletes. If an index cannot be created, the server stops with an error |
 | Section 9: unique index `{idempotencyKey: 1}` on `bookings` | Unique index `{userId: 1, idempotencyKey: 1}`, and bookings are looked up by both | The key belongs to one user's payment. Two users who happen to send the same key must not affect each other or see each other's booking |
+
+**Queue order:** the PDF uses the join time as the score in `queue:{eventId}`. We use a join number from a Redis counter, `joins:{eventId}`. Two users can join in the same millisecond, and Redis then sorts them by user id, not by who came first. A clock can also be set back. With a counter, every join gets its own number, in the order in which Redis receives them. The API does not change.
 
 ## Clarifications
 
