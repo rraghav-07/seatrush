@@ -1,7 +1,8 @@
 // The live seat map: loads the seats, applies live updates, and holds a seat.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import * as api from '../api.js'
+import Countdown from '../components/Countdown.jsx'
 import Page from '../components/Page.jsx'
 import SeatMap, { Legend } from '../components/SeatMap.jsx'
 import { ErrorBox, Loading } from '../components/Status.jsx'
@@ -80,6 +81,26 @@ export default function Seats() {
     setBusy(false)
   }
 
+  async function release(seat) {
+    setBusy(true)
+    setNotice(null)
+    try {
+      await api.releaseSeat(seat.id)
+      setSeats((all) => applyUpdate(all, { seatNo: seat.seatNo, status: 'available' }))
+    } catch (err) {
+      showError(err)
+      if (err.code !== 'NETWORK') load()
+    }
+    setBusy(false)
+  }
+
+  // Our own countdown ended. Clear "mine" here as well: if someone else takes the
+  // seat at once, it goes from held to held and no "available" message comes.
+  function expire(seat) {
+    setSeats((all) => all.map((s) => (s.seatNo === seat.seatNo ? { ...s, mine: false } : s)))
+    setNotice(`Your time ran out, so seat ${seat.seatNo} was released. You were not charged.`)
+  }
+
   const mine = seats?.find((seat) => seat.mine)
   const shown = seats?.find((seat) => seat.seatNo === (hovered ?? selected))
 
@@ -96,7 +117,7 @@ export default function Seats() {
           </div>
 
           <aside aria-label="Your choice" className="card sticky bottom-2 p-5 md:top-4 md:bottom-auto">
-            {mine && <HoldPanel seat={mine} />}
+            {mine && <HoldPanel eventId={id} seat={mine} busy={busy} onRelease={() => release(mine)} onExpire={() => expire(mine)} />}
             {!mine && !shown && <p className="text-lg">Pick a green seat to see its price and hold it.</p>}
             {shown && !shown.mine && <SeatInfo seat={shown} small={Boolean(mine)} />}
             {!mine && shown?.status === 'available' && (
@@ -127,11 +148,16 @@ function SeatInfo({ seat, small }) {
   )
 }
 
-function HoldPanel({ seat }) {
+function HoldPanel({ eventId, seat, busy, onRelease, onExpire }) {
   return (
     <div data-hold>
       <p><strong className="font-display text-4xl">{seat.seatNo}</strong> <span className="ml-2">is held for you</span></p>
-      <p className="text-muted">{seat.category}, {money(seat.price)}</p>
+      <div className="my-3"><Countdown key={seat.holdExpiresAt} expiresAt={seat.holdExpiresAt} onExpire={onExpire} /></div>
+      <div className="flex gap-2 md:flex-col">
+        {/* The payment page gets the seat this way, so it needs no request of its own */}
+        <Link to={`/events/${eventId}/pay`} state={{ seat }} className="btn btn-main flex-1">Pay {money(seat.price)}</Link>
+        <button type="button" className="btn btn-plain" disabled={busy} onClick={onRelease}>Release seat</button>
+      </div>
     </div>
   )
 }

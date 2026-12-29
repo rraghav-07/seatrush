@@ -27,6 +27,10 @@
   --color-stage: #17121a;
   --color-link: var(--color-accent);
 
+  /* The ticket after booking: opens downwards, like one coming out of a printer */
+  --animate-reveal: reveal 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  @keyframes reveal { from { clip-path: inset(0 0 100% 0); transform: translateY(-16px); } to { clip-path: inset(0); } }
+
   /* A number that drops into place when it changes */
   --animate-step: step 250ms ease-out;
   @keyframes step { from { transform: translateY(-24px); opacity: 0; } }

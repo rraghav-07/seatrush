@@ -161,6 +161,17 @@ const findSeat = (db, id) => {
   return seat
 }
 
+// A booking with its event and seat filled in (docs/api-changes.md)
+function bookingView(db, { id, status, createdAt, eventId, seatId }) {
+  const event = findEvent(db, eventId)
+  const seat = findSeat(db, seatId)
+  return {
+    id, status, createdAt,
+    event: { id: event.id, title: event.title, venue: event.venue, startsAt: event.startsAt },
+    seat: { seatNo: seat.seatNo, category: seat.category, price: seat.price },
+  }
+}
+
 function requireAdmitted(db, eventId, user) {
   if (!isAdmitted(db, eventId, user.id)) throw new MockError(403, 'NOT_ADMITTED', 'Join the queue first.')
 }
@@ -236,6 +247,49 @@ const routes = {
     holdFor(seat, user.id)
     log(ctx.db, 'HELD', user.id, seat)
     return ok({ seatNo: seat.seatNo, holdExpiresAt: seat.holdExpiresAt })
+  },
+  'POST /seats/:id/release': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const seat = findSeat(ctx.db, ctx.id)
+    if (seat.status !== 'held' || seat.holdBy !== user.id) throw new MockError(409, 'NOT_HOLDER', 'You are not holding this seat.')
+    log(ctx.db, 'RELEASED', user.id, seat)
+    freeSeat(seat)
+    return ok({ released: true })
+  },
+
+  // --- Bookings ---
+  'POST /bookings': (ctx) => {
+    const { db, body: { seatId, idempotencyKey, payOk } } = ctx
+    const user = requireRole(ctx, 'customer')
+    if (!idempotencyKey || typeof payOk !== 'boolean') throw invalid('idempotencyKey and payOk are required.')
+    // A repeated key returns the first booking instead of making a second
+    const same = db.bookings.find((b) => b.idempotencyKey === idempotencyKey && b.userId === user.id)
+    if (same) return ok(bookingView(db, same))
+
+    // Recheck the holder and the expiry, as in the section 8 transaction
+    const seat = findSeat(db, seatId)
+    const mine = seat.holdBy === user.id
+    if (seat.status === 'available' || (mine && seat.status === 'held' && isExpired(seat))) throw new MockError(409, 'HOLD_EXPIRED', 'Your hold has ended.')
+    if (seat.status !== 'held' || !mine) throw new MockError(409, 'NOT_HOLDER', 'This seat is held by someone else.')
+
+    const now = new Date().toISOString()
+    if (!payOk) {
+      db.payments.push({ bookingId: null, amount: seat.price, status: 'mock-failed', createdAt: now })
+      log(db, 'PAYMENT_FAILED', user.id, seat)
+      freeSeat(seat)
+      return ok({ released: true })
+    }
+    const booking = { id: crypto.randomUUID(), userId: user.id, eventId: seat.eventId, seatId, idempotencyKey, status: 'confirmed', createdAt: now }
+    db.bookings.push(booking)
+    db.payments.push({ bookingId: booking.id, amount: seat.price, status: 'mock-paid', createdAt: now })
+    log(db, 'BOOKED', user.id, seat, booking.id)
+    setSeat(seat, { status: 'booked', bookingId: booking.id, holdBy: null, holdExpiresAt: null })
+    return ok(bookingView(db, booking), 201)
+  },
+  'GET /bookings/me': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const own = ctx.db.bookings.filter((b) => b.userId === user.id).toReversed() // newest first
+    return ok(own.map((b) => bookingView(ctx.db, b)))
   },
   // (more routes)
 }

@@ -32,6 +32,8 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 
 **Queue position** starts at 1, so 1 means next (`ZRANK + 1`). It is 0 for someone who is not waiting: either already admitted (`admitted: true`) or never joined.
 
+`status` is `confirmed`. `POST /seats/:id/release` returns `{ released: true }`.
+
 ## New rule: one held seat per event
 
 A customer can hold only one seat per event at a time. If they already have an unexpired hold in that event, `POST /seats/:id/hold` returns a new error code:

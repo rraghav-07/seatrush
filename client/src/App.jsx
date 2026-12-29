@@ -9,10 +9,13 @@ import Home from './pages/Home.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Events from './pages/Events.jsx'
 import Login from './pages/Login.jsx'
+import MyBookings from './pages/MyBookings.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Pay from './pages/Pay.jsx'
 import Queue from './pages/Queue.jsx'
 import Register from './pages/Register.jsx'
 import Seats from './pages/Seats.jsx'
+import Ticket from './pages/Ticket.jsx'
 
 // Who may open what (section 5 of the spec)
 const CUSTOMER = ['customer']
@@ -51,9 +54,9 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/events/:id/queue" element={<RequireRole roles={CUSTOMER}><Queue /></RequireRole>} />
           <Route path="/events/:id/seats" element={<RequireRole roles={CUSTOMER}><Seats /></RequireRole>} />
-          <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Placeholder title="Payment" step={6} /></RequireRole>} />
-          <Route path="/bookings" element={<RequireRole roles={CUSTOMER}><Placeholder title="My bookings" step={6} /></RequireRole>} />
-          <Route path="/bookings/:id" element={<RequireRole roles={CUSTOMER}><Placeholder title="Ticket" step={6} /></RequireRole>} />
+          <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Pay /></RequireRole>} />
+          <Route path="/bookings" element={<RequireRole roles={CUSTOMER}><MyBookings /></RequireRole>} />
+          <Route path="/bookings/:id" element={<RequireRole roles={CUSTOMER}><Ticket /></RequireRole>} />
           <Route path="/organiser" element={<RequireRole roles={ORGANISER}><Placeholder title="My events" step={7} /></RequireRole>} />
           <Route path="/organiser/new" element={<RequireRole roles={ORGANISER}><Placeholder title="Create event" step={7} /></RequireRole>} />
           <Route path="/organiser/events/:id" element={<RequireRole roles={ORGANISER}><Placeholder title="Analytics" step={7} /></RequireRole>} />
