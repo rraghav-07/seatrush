@@ -21,8 +21,11 @@ function applyUpdate(seats, { seatNo, status }) {
   })
 }
 
-// Moves keyboard focus once React has drawn the new screen.
-const focusSoon = (selector) => setTimeout(() => document.querySelector(selector)?.focus({ preventScroll: true }), 50)
+// Moves keyboard focus once React has drawn the new screen, because the button
+// that was pressed is gone. Not if the user has already moved on to something else.
+const focusSoon = (selector) => setTimeout(() => {
+  if (document.activeElement === document.body) document.querySelector(selector)?.focus({ preventScroll: true })
+}, 50)
 
 export default function Seats() {
   const { id } = useParams()
@@ -117,18 +120,19 @@ export default function Seats() {
   const shown = seats?.find((seat) => seat.seatNo === (hovered ?? selected))
 
   return (
-    <Page title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
+    <Page small title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
       {!online && <ErrorBox error={{ message: 'Connection lost. The map may be out of date until we reconnect.' }} />}
       {!seats && notice && <ErrorBox error={{ message: notice }} onRetry={() => { setNotice(null); load() }} />}
       {!seats && !notice && <Loading label="Loading seats" />}
       {seats && (
-        <div className="grid items-start gap-6 md:grid-cols-[1fr_300px]">
-          <div className="grid min-w-0 gap-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_380px]">
+          {/* A card from tablets up. A phone needs the full width for the seats. */}
+          <div className="grid min-w-0 gap-5 rounded-(--card-corner) border-line sm:border sm:bg-card sm:justify-items-center sm:p-6">
             <Legend />
             <SeatMap seats={seats} selected={selected} onSelect={setSelected} onHover={setHovered} />
           </div>
 
-          <aside aria-label="Your choice" className="card sticky bottom-2 overflow-hidden p-5 md:top-4 md:bottom-auto">
+          <aside aria-label="Your choice" className="card sticky bottom-2 overflow-hidden p-5 lg:top-4 lg:bottom-auto">
             {/* Here, not at the top of the page, so it is in view on a phone too */}
             {notice && <div className="mb-4"><ErrorBox error={{ message: notice }} /></div>}
             {mine && <HoldPanel eventId={id} eventTitle={event?.title} seat={mine} busy={busy} onRelease={() => release(mine)} onExpire={() => expire(mine)} />}
@@ -143,7 +147,7 @@ export default function Seats() {
         </div>
       )}
       {api.USE_MOCK && seats && !mine && (
-        <div className="mt-8 border-t border-line pt-5">
+        <div className="mt-8">
           <button type="button" className="btn btn-plain" aria-pressed={loseRace} onClick={() => setLoseRace(!loseRace)}>Simulate losing the race</button>
           <p className="mt-2 text-sm text-muted">{loseRace ? 'On. Someone will take the next seat you try to hold, just before you.' : 'Demo: makes someone else take the next seat you try to hold.'}</p>
         </div>
@@ -169,7 +173,7 @@ function HoldPanel({ eventId, eventTitle, seat, busy, onRelease, onExpire }) {
         <p><strong className="font-display text-3xl">{seat.seatNo}</strong> is held for you</p>
       </Countdown>
       <div className="tear -mx-5 my-4" />
-      <div className="flex gap-2 md:flex-col">
+      <div className="flex gap-2 lg:flex-col">
         {/* The payment page gets the seat this way, so it needs no request of its own */}
         <Link to={`/events/${eventId}/pay`} state={{ seat, eventTitle }} className="btn btn-main flex-1">Pay {money(seat.price)}</Link>
         <button type="button" className="btn btn-plain" disabled={busy} onClick={onRelease}>Release seat</button>

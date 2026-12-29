@@ -25,7 +25,7 @@ export default function AuthLayout() {
   const { pathname, state } = useLocation()
   const { tab, title, intro } = TEXT[pathname]
   return (
-    <div className="soft grid gap-4 p-3 md:min-h-svh md:grid-cols-2 md:p-4">
+    <div className="grid gap-4 p-3 md:min-h-svh md:grid-cols-2 md:p-4">
       <title>{`${tab} | SeatRush`}</title>
       <div className="mx-auto w-full max-w-md px-3 py-8 md:self-center">
         <Switch pathname={pathname} state={state} />

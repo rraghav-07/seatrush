@@ -14,22 +14,23 @@ export default function Analytics() {
   const total = counts && counts.available + counts.held + counts.booked
 
   return (
-    <Page title={event ? `Sales for ${event.title}` : 'Sales'} intro={event && `${when(event.startsAt)} at ${event.venue}`}>
+    <Page title={event ? `Sales for ${event.title}` : 'Sales'} intro={event && `${when(event.startsAt)} at ${event.venue}`}
+      action={counts && <button type="button" className="btn btn-main" onClick={reload}>Refresh the counts</button>}>
       {error && <ErrorBox error={error} onRetry={error.code === 'NETWORK' ? reload : undefined} />}
       {!counts && !error && <Loading label="Loading sales" />}
       {counts && (
-        <div className="grid items-start gap-10 md:grid-cols-[1fr_2fr]">
-          <p>
-            <span className="block text-muted">Value of booked seats</span>
-            <strong className="font-display text-6xl" data-value>{money(counts.bookedValue)}</strong>
+        <div className="grid gap-5 md:grid-cols-[1fr_2fr]">
+          <p className="card grid content-center gap-2 p-6 sm:p-10">
+            <span className="block text-lg text-muted">Value of booked seats</span>
+            <strong className="font-display text-6xl lg:text-8xl" data-value>{money(counts.bookedValue)}</strong>
           </p>
-          <dl className="grid gap-5">
+          <dl className="card grid gap-6 p-6 sm:p-10">
             {['available', 'held', 'booked'].map((status) => (
               <div key={status} data-count={status}>
                 <dt className="font-semibold">{LOOK[status].label}</dt>
                 <dd>
-                  <span><strong className="font-display text-2xl">{counts[status]}</strong> of {total} seats</span>
-                  <span className="mt-1 block h-4 overflow-hidden rounded bg-line" aria-hidden="true">
+                  <span><strong className="font-display text-3xl">{counts[status]}</strong> of {total} seats</span>
+                  <span className="mt-2 block h-6 overflow-hidden rounded-full bg-line" aria-hidden="true">
                     <span className={`block h-full origin-left transition-transform duration-250 ${LOOK[status].colours}`} style={{ transform: `scaleX(${counts[status] / total})` }} />
                   </span>
                 </dd>
@@ -38,10 +39,7 @@ export default function Analytics() {
           </dl>
         </div>
       )}
-      <div className="mt-10 flex flex-wrap items-center gap-5">
-        {counts && <button type="button" className="btn btn-main" onClick={reload}>Refresh the counts</button>}
-        <Link to="/organiser" className="link">Back to events</Link>
-      </div>
+      <Link to="/organiser" className="link mt-6">Back to events</Link>
     </Page>
   )
 }

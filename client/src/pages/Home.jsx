@@ -32,7 +32,7 @@ export default function Home() {
   const { data: events, error, reload } = useLoad(api.getEvents)
 
   return (
-    <div className="soft wrap pt-2 pb-16">
+    <div className="wrap pt-2 pb-16">
       <title>SeatRush | One seat, one buyer</title>
 
       <StagePanel className="grid items-center gap-8 px-6 py-10 md:grid-cols-[5fr_6fr] md:px-12 md:py-14 xl:px-20">

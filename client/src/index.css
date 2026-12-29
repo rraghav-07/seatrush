@@ -46,7 +46,7 @@
 }
 
 @layer base {
-  :root { --corner: 8px; --card-corner: 8px; } /* corners of buttons and inputs, and of cards */
+  :root { --corner: 28px; --card-corner: 32px; } /* corners of buttons and inputs, and of cards */
   html, body { overflow-x: clip; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-synthesis: none; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
@@ -61,7 +61,8 @@
   /* On the dark hero, links and focus rings use the lighter magenta. */
   .on-stage { --color-link: var(--color-accent-light); background: var(--color-stage); color: var(--color-paper); }
 
-  .input { min-height: 48px; padding-inline: 12px; border-radius: var(--corner); }
+  form .btn-main { min-height: 56px; font-size: 18px; }
+  .input { min-height: 56px; padding-inline: 22px; border-radius: var(--corner); }
 
   /* As wide as the screen allows, with side space that grows with it */
   .wrap { width: 100%; max-width: 2000px; margin-inline: auto; padding-inline: clamp(12px, 3vw, 56px); }
@@ -69,10 +70,6 @@
   .tiles { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
   .tiles > li:only-child { max-width: 44rem; }
 
-  /* The soft style of login, sign-up, home and the list pages: rounder and roomier */
-  .soft { --corner: 28px; --card-corner: 32px; }
-  .soft .input { min-height: 56px; padding-inline: 22px; }
-  .soft form .btn { min-height: 56px; font-size: 18px; }
   /* A warm light from above, on a dark area */
   .house-light { background-image: radial-gradient(75% 60% at 50% 0%, color-mix(in srgb, var(--color-paper) 24%, transparent), transparent); }
 
@@ -90,21 +87,29 @@
   .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--card-corner); }
 
   .table { width: 100%; text-align: left; }
-  .table th { padding: 8px 16px 8px 0; border-bottom: 2px solid var(--color-ink); }
-  .table td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
+  .table th { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--color-control); }
+  .table td { padding: 16px 16px 12px 0; border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
+  .table tr:last-child td { border-bottom: 0; }
   @media (max-width: 639px) {
     .table thead { display: none; }
     .table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--color-line); }
+    .table tr:last-child { border-bottom: 0; }
     .table td { display: grid; grid-template-columns: 80px 1fr; padding: 2px 0; border: 0; }
     .table td::before { content: attr(data-label); color: var(--color-muted); }
   }
 
   /* Ticket stub: a card with a dashed tear line and a notch at each end of it. */
   .stub { position: relative; overflow: hidden; }
-  .tear { position: relative; border-top: 2px dashed var(--color-line); }
+  .tear { position: relative; z-index: 1; border-top: 2px dashed var(--color-line); }
   .tear::before, .tear::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-paper); border: 1px solid var(--color-line); }
   .tear::before { left: -11px; }
   .tear::after { right: -11px; }
+  /* On wide screens this tear line stands up, between two halves side by side */
+  @media (min-width: 768px) {
+    .tear-side { border-top: 0; border-left: 2px dashed var(--color-line); }
+    .tear-side::before, .tear-side::after { left: -11px; }
+    .tear-side::after { top: auto; bottom: -11px; }
+  }
 }
 
 /* For people who ask their device for less motion, every change is instant. */

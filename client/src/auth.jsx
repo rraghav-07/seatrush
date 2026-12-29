@@ -45,9 +45,8 @@ export function RequireRole({ roles, children }) {
   if (!user) return <Navigate to="/login" replace state={{ from: pathname, roles }} />
   if (!roles.includes(user.role)) {
     return (
-      <Page title="You can't open this page" intro={`It is for ${roles.join(' and ')} accounts. You are logged in as ${user.name} (${user.role}).`}>
-        <Link to="/events" className="btn btn-main">See events</Link>
-      </Page>
+      <Page title="You can't open this page" intro={`It is for ${roles.join(' and ')} accounts. You are logged in as ${user.name} (${user.role}).`}
+        action={<Link to="/events" className="btn btn-main">See events</Link>} />
     )
   }
   return children

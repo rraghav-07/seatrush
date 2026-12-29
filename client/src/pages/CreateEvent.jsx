@@ -73,37 +73,42 @@ export default function CreateEvent() {
   }
 
   return (
-    <Page title="Create an event">
-      <form onSubmit={submit} noValidate className="grid max-w-2xl gap-6">
-        {serverError && <ErrorBox error={serverError} />}
-        <Field id="title" label="Title" value={form.title} onChange={change} error={errors.title} />
-        <Field id="venue" label="Venue" value={form.venue} onChange={change} error={errors.venue} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Field id="startsAt" label="Starts at" type="datetime-local" value={form.startsAt} onChange={change} error={errors.startsAt} />
-          <Field id="seatsPerRow" label="Seats per row" inputMode="numeric" value={form.seatsPerRow} onChange={change} error={errors.seatsPerRow} />
-        </div>
+    <Page title="Create an event" intro="Its seats go on sale straight away.">
+      <form onSubmit={submit} noValidate className="grid items-start gap-5 lg:grid-cols-2">
+        {serverError && <div className="lg:col-span-2"><ErrorBox error={serverError} /></div>}
+        <section className="card grid gap-6 p-6 sm:p-10">
+          <h2 className="text-3xl">The event</h2>
+          <Field id="title" label="Title" value={form.title} onChange={change} error={errors.title} />
+          <Field id="venue" label="Venue" value={form.venue} onChange={change} error={errors.venue} />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field id="startsAt" label="Starts at" type="datetime-local" value={form.startsAt} onChange={change} error={errors.startsAt} />
+            <Field id="seatsPerRow" label="Seats per row" inputMode="numeric" value={form.seatsPerRow} onChange={change} error={errors.seatsPerRow} />
+          </div>
+        </section>
 
-        <h2 className="mt-2 text-2xl">Seat categories</h2>
-        <p className="-mt-4 text-muted">Rows are named in order, starting from A. The last row is nearest the screen.</p>
-        {categories.map((c, i) => (
-          <fieldset key={i} className="border-t border-line pt-4">
-            <legend className="sr-only">Category {i + 1}</legend>
-            <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]">
-              <div className="col-span-2 sm:col-span-1"><Field id={`name${i}`} label="Name" value={c.name} onChange={changeCategory(i, 'name')} error={errors[`name${i}`]} /></div>
-              <Field id={`price${i}`} label="Price (₹)" inputMode="numeric" value={c.price} onChange={changeCategory(i, 'price')} error={errors[`price${i}`]} />
-              <Field id={`rowCount${i}`} label="Rows" inputMode="numeric" value={c.rowCount} onChange={changeCategory(i, 'rowCount')} error={errors[`rowCount${i}`]} />
-            </div>
-            <div className="mt-2 flex items-center justify-between text-muted">
-              <span>{withRows[i].rows.length > 0 && `Rows ${withRows[i].rows[0]} to ${withRows[i].rows.at(-1)}`}</span>
-              {categories.length > 1 && (
-                <button type="button" className="link py-2" aria-label={`Remove category ${i + 1}`} onClick={() => setCategories(categories.filter((_, n) => n !== i))}>Remove</button>
-              )}
-            </div>
-          </fieldset>
-        ))}
-        <button type="button" className="btn btn-plain justify-self-start" onClick={() => setCategories([...categories, { name: '', price: '', rowCount: '1' }])}>Add a category</button>
+        <section className="card grid gap-6 p-6 sm:p-10">
+          <h2 className="text-3xl">Seat categories</h2>
+          <p className="-mt-4 text-muted">Rows are named in order, starting from A. The last row is nearest the screen.</p>
+          {categories.map((c, i) => (
+            <fieldset key={i} className="border-t border-line pt-4">
+              <legend className="sr-only">Category {i + 1}</legend>
+              <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+                <div className="col-span-2 sm:col-span-1"><Field id={`name${i}`} label="Name" value={c.name} onChange={changeCategory(i, 'name')} error={errors[`name${i}`]} /></div>
+                <Field id={`price${i}`} label="Price (₹)" inputMode="numeric" value={c.price} onChange={changeCategory(i, 'price')} error={errors[`price${i}`]} />
+                <Field id={`rowCount${i}`} label="Rows" inputMode="numeric" value={c.rowCount} onChange={changeCategory(i, 'rowCount')} error={errors[`rowCount${i}`]} />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-muted">
+                <span>{withRows[i].rows.length > 0 && `Rows ${withRows[i].rows[0]} to ${withRows[i].rows.at(-1)}`}</span>
+                {categories.length > 1 && (
+                  <button type="button" className="link py-2" aria-label={`Remove category ${i + 1}`} onClick={() => setCategories(categories.filter((_, n) => n !== i))}>Remove</button>
+                )}
+              </div>
+            </fieldset>
+          ))}
+          <button type="button" className="btn btn-plain justify-self-start" onClick={() => setCategories([...categories, { name: '', price: '', rowCount: '1' }])}>Add a category</button>
+        </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+        <div className="card flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-10 lg:col-span-2">
           <p role="status"><strong className="font-display text-3xl" data-total>{seatTotal}</strong> seats in {rowTotal} rows</p>
           <button className="btn btn-main" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button>
         </div>

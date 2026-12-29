@@ -46,7 +46,7 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
   // The last seat number before each aisle, e.g. [5] for a row of 10
   const aislesAfter = blocks.slice(0, -1).map((_, i) => blocks.slice(0, i + 1).reduce((a, b) => a + b))
   // The row letter, then the seats, with a narrow empty column for each aisle
-  const gridTemplateColumns = `1rem ${blocks.map((size) => `repeat(${size}, minmax(24px, 48px))`).join(' var(--aisle) ')}`
+  const gridTemplateColumns = `1rem ${blocks.map((size) => `repeat(${size}, minmax(24px, 56px))`).join(' var(--aisle) ')}`
   const tabStop = selected ?? seats[0].seatNo // Tab reaches one seat, arrow keys reach the rest
 
   // One set of handlers for the whole grid instead of one per seat
@@ -66,7 +66,7 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
   }
 
   return (
-    <div className="overflow-x-auto p-1">
+    <div className="max-w-full overflow-x-auto p-1">
       <div role="group" aria-label="Seats. Use the arrow keys to move." className="w-fit min-w-full pr-3 [--aisle:10px] sm:min-w-0 sm:[--aisle:20px]"
         onKeyDown={moveFocus}
         onClick={(e) => seatFrom(e) && onSelect(seatFrom(e))}

@@ -11,7 +11,7 @@ export default function MyEvents() {
   const { user } = useAuth()
   const { data: events, error, reload } = useLoad(api.getMyEvents)
   return (
-    <Page wide title={user.role === 'admin' ? 'All events' : 'My events'} intro="See how each event is selling, or add a new one."
+    <Page title={user.role === 'admin' ? 'All events' : 'My events'} intro="See how each event is selling, or add a new one."
       action={<Link to="/organiser/new" className="btn btn-main">Create an event</Link>}>
       {error && <ErrorBox error={error} onRetry={reload} />}
       {!events && !error && <Loading label="Loading events" />}

@@ -10,7 +10,7 @@ import { useLoad } from '../hooks.js'
 export default function MyBookings() {
   const { data: bookings, error, reload } = useLoad(api.getMyBookings)
   return (
-    <Page wide title="My bookings" intro="Your tickets, newest first.">
+    <Page title="My bookings" intro="Your tickets, newest first.">
       {error && <ErrorBox error={error} onRetry={reload} />}
       {!bookings && !error && <Loading label="Loading your bookings" />}
       {bookings?.length === 0 && (

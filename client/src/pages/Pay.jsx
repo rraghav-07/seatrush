@@ -44,22 +44,24 @@ export default function Pay() {
   const onExpire = () => busy || backToMap(`Your time ran out, so seat ${seat.seatNo} was released. You were not charged.`)
 
   return (
-    <Page narrow title={`Pay for seat ${seat.seatNo}`} intro={eventTitle}>
-      <div className="card stub">
-        <div className="p-6"><Countdown expiresAt={seat.holdExpiresAt} onExpire={onExpire} /></div>
-        <div className="tear" />
-        <div className="grid gap-4 p-6">
-          <p className="flex items-baseline justify-between">
-            <span>{seat.category}, seat {seat.seatNo}</span>
-            <strong className="font-display text-3xl">{money(seat.price)}</strong>
+    <Page small title={`Pay for seat ${seat.seatNo}`} intro={eventTitle}
+      action={<Link to={map} className="btn btn-plain">Back to the seat map</Link>}>
+      <div className="card stub md:grid md:grid-cols-[1fr_auto_1fr]">
+        <div className="grid gap-8 p-6 sm:p-10">
+          <Countdown expiresAt={seat.holdExpiresAt} onExpire={onExpire} />
+          <p className="flex items-end justify-between gap-4">
+            <span><span className="block text-muted">{seat.category}, seat</span><strong className="font-display text-7xl leading-none lg:text-8xl">{seat.seatNo}</strong></span>
+            <strong className="font-display text-4xl lg:text-5xl">{money(seat.price)}</strong>
           </p>
+        </div>
+        <div className="tear tear-side" />
+        <div className="grid content-center gap-4 p-6 sm:p-10">
           {error && <ErrorBox error={error} />}
           <button type="button" className="btn btn-main" disabled={busy} onClick={() => pay(true)}>{busy ? 'Paying…' : `Pay ${money(seat.price)}`}</button>
           <button type="button" className="btn btn-plain" disabled={busy} onClick={() => pay(false)}>Make the payment fail</button>
           <p className="text-sm text-muted">This is a mock payment. No money moves and no card is needed.</p>
         </div>
       </div>
-      <Link to={map} className="link mt-6 inline-block">Back to the seat map</Link>
     </Page>
   )
 }
