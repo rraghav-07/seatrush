@@ -32,7 +32,15 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 
 **Queue position** starts at 1, so 1 means next (`ZRANK + 1`). It is 0 for someone who is not waiting: either already admitted (`admitted: true`) or never joined.
 
-`status` is `confirmed`. `POST /seats/:id/release` returns `{ released: true }`.
+**`GET /admin/audit`** entries also carry `seatNo`, `eventTitle` and `userName`, so the page can show names instead of ids:
+
+```
+{ id, action, at, userId, userName, seatId, seatNo, eventTitle, bookingId }
+```
+
+`action` is one of `HELD`, `RELEASED`, `EXPIRED`, `PAYMENT_FAILED`, `BOOKED`.
+
+A booking's `status` is `confirmed`. `POST /seats/:id/release` returns `{ released: true }`.
 
 ## New rule: one held seat per event
 

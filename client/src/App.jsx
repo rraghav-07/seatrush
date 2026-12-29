@@ -4,9 +4,9 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
 import { RequireRole } from './auth.jsx'
 import Nav from './components/Nav.jsx'
-import Page from './components/Page.jsx'
 import Home from './pages/Home.jsx'
 import Analytics from './pages/Analytics.jsx'
+import Audit from './pages/Audit.jsx'
 import CreateEvent from './pages/CreateEvent.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Events from './pages/Events.jsx'
@@ -19,14 +19,12 @@ import Queue from './pages/Queue.jsx'
 import Register from './pages/Register.jsx'
 import Seats from './pages/Seats.jsx'
 import Ticket from './pages/Ticket.jsx'
+import Users from './pages/Users.jsx'
 
 // Who may open what (section 5 of the spec)
 const CUSTOMER = ['customer']
 const ORGANISER = ['organiser', 'admin']
 const ADMIN = ['admin']
-
-// Stands in for pages that later steps will build.
-const Placeholder = ({ title, step }) => <Page title={title} intro={`Coming in step ${step}.`} />
 
 // Calls GET /health once, to show that api.js reaches a server.
 function ServerStatus() {
@@ -63,8 +61,8 @@ export default function App() {
           <Route path="/organiser" element={<RequireRole roles={ORGANISER}><MyEvents /></RequireRole>} />
           <Route path="/organiser/new" element={<RequireRole roles={ORGANISER}><CreateEvent /></RequireRole>} />
           <Route path="/organiser/events/:id" element={<RequireRole roles={ORGANISER}><Analytics /></RequireRole>} />
-          <Route path="/admin/audit" element={<RequireRole roles={ADMIN}><Placeholder title="Audit log" step={8} /></RequireRole>} />
-          <Route path="/admin/users" element={<RequireRole roles={ADMIN}><Placeholder title="Users" step={8} /></RequireRole>} />
+          <Route path="/admin/audit" element={<RequireRole roles={ADMIN}><Audit /></RequireRole>} />
+          <Route path="/admin/users" element={<RequireRole roles={ADMIN}><Users /></RequireRole>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

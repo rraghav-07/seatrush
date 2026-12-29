@@ -321,7 +321,23 @@ const routes = {
     }
     return ok(counts)
   },
-  // (more routes)
+
+  // --- Admin ---
+  'GET /admin/audit': (ctx) => {
+    requireRole(ctx, 'admin')
+    const { db } = ctx
+    return ok(db.audit.toReversed().map((entry) => { // newest first
+      const seat = findSeat(db, entry.seatId)
+      return {
+        ...entry, seatNo: seat.seatNo, eventTitle: findEvent(db, seat.eventId).title,
+        userName: db.users.find((u) => u.id === entry.userId)?.name ?? 'Simulated user',
+      }
+    }))
+  },
+  'GET /admin/users': (ctx) => {
+    requireRole(ctx, 'admin')
+    return ok(ctx.db.users.map(publicUser))
+  },
 }
 
 // Finds the route for a path and reads its :id, e.g. /events/e1 fits /events/:id.

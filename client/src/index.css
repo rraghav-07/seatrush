@@ -65,6 +65,16 @@
 
   .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 8px; }
 
+  .table { width: 100%; text-align: left; }
+  .table th { padding: 8px 16px 8px 0; border-bottom: 2px solid var(--color-ink); }
+  .table td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
+  @media (max-width: 639px) {
+    .table thead { display: none; }
+    .table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--color-line); }
+    .table td { display: grid; grid-template-columns: 80px 1fr; padding: 2px 0; border: 0; }
+    .table td::before { content: attr(data-label); color: var(--color-muted); }
+  }
+
   /* Ticket stub: a card with a dashed tear line and a notch at each end of it. */
   .stub { position: relative; overflow: hidden; }
   .tear { position: relative; border-top: 2px dashed var(--color-line); }
