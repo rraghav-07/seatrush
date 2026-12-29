@@ -75,6 +75,13 @@ seatSchema.index({ eventId: 1, holdBy: 1 },
 
 A second hold then fails with duplicate key error 11000, which the API turns into `HOLD_LIMIT`. Release the user's own expired hold before the hold query, so one the sweeper hasn't reached yet doesn't block them.
 
+## Differences from the PDF's database design
+
+| PDF | SeatRush | Reason |
+|---|---|---|
+| Section 16: call `Model.syncIndexes()` at startup | Call `createIndexes()` for each model and wait for it before accepting requests | `syncIndexes()` also deletes every index that is not in the code, such as one added by hand. `createIndexes()` never deletes. If an index cannot be created, the server stops with an error |
+| Section 9: unique index `{idempotencyKey: 1}` on `bookings` | Unique index `{userId: 1, idempotencyKey: 1}`, and bookings are looked up by both | The key belongs to one user's payment. Two users who happen to send the same key must not affect each other or see each other's booking |
+
 ## Clarifications
 
 - **`seat:update`** keeps its section 16 payload, `{eventId, seatNo, status}`. It never says who holds the seat. The client works out `mine` from the hold response.
