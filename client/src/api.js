@@ -13,6 +13,10 @@ export const getToken = () => sessionStorage.getItem(TOKEN_KEY)
 export const saveToken = (token) => sessionStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY)
 
+// AuthProvider registers a function here, to log the user out on any 401.
+let handle401 = () => {}
+export const onUnauthenticated = (fn) => { handle401 = fn }
+
 // --- Requests ---
 // Pages check err.code (e.g. 'SEAT_UNAVAILABLE') to decide what to show.
 export class ApiError extends Error {
@@ -43,6 +47,8 @@ async function request(method, path, body) {
     throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Please try again.')
   }
   if (reply.status >= 400) {
+    // A wrong password is also a 401, but then nobody is logged in yet
+    if (reply.status === 401 && path !== '/auth/login') handle401()
     const { code = 'UNKNOWN', message = 'Something went wrong.' } = reply.data?.error ?? {}
     throw new ApiError(reply.status, code, message)
   }

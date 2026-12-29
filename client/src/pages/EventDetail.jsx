@@ -4,10 +4,11 @@ import * as api from '../api.js'
 import Page from '../components/Page.jsx'
 import { ErrorBox, Loading } from '../components/Status.jsx'
 import { money, when } from '../format.js'
-import { useLoad } from '../hooks.js'
+import { useAuth, useLoad } from '../hooks.js'
 
 export default function EventDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
   const { data: event, error, reload } = useLoad(api.getEvent, id)
 
   if (error?.code === 'NOT_FOUND') {
@@ -36,7 +37,11 @@ export default function EventDetail() {
         <section className="card p-6">
           <h2 className="text-2xl">Get a seat</h2>
           <p className="mt-2 mb-5 text-muted">You join a queue first. When it is your turn, the seat map opens and you have five minutes to pay for the seat you hold.</p>
-          <Link to={`/events/${id}/queue`} className="btn btn-main w-full">Join the queue</Link>
+          {/* Guests go through login first: the queue page is guarded */}
+          {(!user || user.role === 'customer') && (
+            <Link to={`/events/${id}/queue`} className="btn btn-main w-full">{user ? 'Join the queue' : 'Log in to join the queue'}</Link>
+          )}
+          {user && user.role !== 'customer' && <p className="font-semibold">Only customer accounts can book seats.</p>}
         </section>
       </div>
     </Page>

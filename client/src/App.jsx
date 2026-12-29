@@ -2,12 +2,20 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
+import { RequireRole } from './auth.jsx'
 import Nav from './components/Nav.jsx'
 import Page from './components/Page.jsx'
 import Home from './pages/Home.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Events from './pages/Events.jsx'
+import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Register from './pages/Register.jsx'
+
+// Who may open what (section 5 of the spec)
+const CUSTOMER = ['customer']
+const ORGANISER = ['organiser', 'admin']
+const ADMIN = ['admin']
 
 // Stands in for pages that later steps will build.
 const Placeholder = ({ title, step }) => <Page title={title} intro={`Coming in step ${step}.`} />
@@ -37,18 +45,18 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetail />} />
-          <Route path="/login" element={<Placeholder title="Log in" step={3} />} />
-          <Route path="/register" element={<Placeholder title="Register" step={3} />} />
-          <Route path="/events/:id/queue" element={<Placeholder title="Waiting room" step={4} />} />
-          <Route path="/events/:id/seats" element={<Placeholder title="Seat map" step={5} />} />
-          <Route path="/events/:id/pay" element={<Placeholder title="Payment" step={6} />} />
-          <Route path="/bookings" element={<Placeholder title="My bookings" step={6} />} />
-          <Route path="/bookings/:id" element={<Placeholder title="Ticket" step={6} />} />
-          <Route path="/organiser" element={<Placeholder title="My events" step={7} />} />
-          <Route path="/organiser/new" element={<Placeholder title="Create event" step={7} />} />
-          <Route path="/organiser/events/:id" element={<Placeholder title="Analytics" step={7} />} />
-          <Route path="/admin/audit" element={<Placeholder title="Audit log" step={8} />} />
-          <Route path="/admin/users" element={<Placeholder title="Users" step={8} />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/events/:id/queue" element={<RequireRole roles={CUSTOMER}><Placeholder title="Waiting room" step={4} /></RequireRole>} />
+          <Route path="/events/:id/seats" element={<RequireRole roles={CUSTOMER}><Placeholder title="Seat map" step={5} /></RequireRole>} />
+          <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Placeholder title="Payment" step={6} /></RequireRole>} />
+          <Route path="/bookings" element={<RequireRole roles={CUSTOMER}><Placeholder title="My bookings" step={6} /></RequireRole>} />
+          <Route path="/bookings/:id" element={<RequireRole roles={CUSTOMER}><Placeholder title="Ticket" step={6} /></RequireRole>} />
+          <Route path="/organiser" element={<RequireRole roles={ORGANISER}><Placeholder title="My events" step={7} /></RequireRole>} />
+          <Route path="/organiser/new" element={<RequireRole roles={ORGANISER}><Placeholder title="Create event" step={7} /></RequireRole>} />
+          <Route path="/organiser/events/:id" element={<RequireRole roles={ORGANISER}><Placeholder title="Analytics" step={7} /></RequireRole>} />
+          <Route path="/admin/audit" element={<RequireRole roles={ADMIN}><Placeholder title="Audit log" step={8} /></RequireRole>} />
+          <Route path="/admin/users" element={<RequireRole roles={ADMIN}><Placeholder title="Users" step={8} /></RequireRole>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

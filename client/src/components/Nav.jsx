@@ -1,27 +1,34 @@
-// Top navigation bar.
-import { Link, NavLink } from 'react-router-dom'
+// Top navigation bar. The links depend on who is logged in.
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks.js'
 
-// Every link shows for now. Step 3 filters them by the user's role.
-const LINKS = [
-  { to: '/events', label: 'Events' },
-  { to: '/bookings', label: 'My bookings' },
-  { to: '/organiser', label: 'My events' },
-  { to: '/admin/audit', label: 'Audit log' },
-  { to: '/admin/users', label: 'Users' },
-  { to: '/login', label: 'Log in' },
-  { to: '/register', label: 'Register' },
-]
+const LINKS = {
+  guest: [['/login', 'Log in'], ['/register', 'Register']],
+  customer: [['/bookings', 'My bookings']],
+  organiser: [['/organiser', 'My events']],
+  admin: [['/organiser', 'All events'], ['/admin/audit', 'Audit log'], ['/admin/users', 'Users']],
+}
 
 // NavLink tells us if its URL is the current page, so we can underline it.
 const linkClass = ({ isActive }) =>
   `py-2 font-semibold decoration-2 underline-offset-8 hover:underline ${isActive ? 'underline' : ''}`
 
 export default function Nav() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const links = [['/events', 'Events'], ...LINKS[user?.role ?? 'guest']]
+
   return (
     <header className="border-b border-line bg-card">
       <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 px-4 py-2">
         <Link to="/" className="mr-auto py-2 font-display text-2xl font-bold">SeatRush</Link>
-        {LINKS.map((link) => <NavLink key={link.to} to={link.to} className={linkClass}>{link.label}</NavLink>)}
+        {links.map(([to, label]) => <NavLink key={to} to={to} className={linkClass}>{label}</NavLink>)}
+        {user && (
+          <>
+            <span className="py-2 text-muted" data-user>{user.name}</span>
+            <button type="button" className="py-2 font-semibold underline-offset-8 hover:underline" onClick={() => { logout(); navigate('/') }}>Log out</button>
+          </>
+        )}
       </nav>
     </header>
   )

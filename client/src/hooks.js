@@ -1,5 +1,14 @@
 // Shared React hooks.
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, use, useCallback, useEffect, useState } from 'react'
+
+// The logged-in user and the login functions. auth.jsx fills it in.
+export const AuthContext = createContext(null)
+export const useAuth = () => use(AuthContext)
+
+// Where to go after login: back to the page that asked for it, if this role may
+// open it, or else the role's own first page.
+const START = { customer: '/events', organiser: '/organiser', admin: '/admin/audit' }
+export const startPage = (user, state) => (state?.roles?.includes(user.role) ? state.from : START[user.role])
 
 // Loads data for a page: const { data, error, reload } = useLoad(api.getEvents)
 // With an argument, such as an event id: useLoad(api.getEvent, id)

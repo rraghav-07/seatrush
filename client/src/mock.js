@@ -49,6 +49,21 @@ const ok = (data, status = 200) => ({ status, data })
 const notFound = (what) => new MockError(404, 'NOT_FOUND', `${what} not found.`)
 const invalid = (message) => new MockError(400, 'VALIDATION', message)
 
+// The mock token is "mock.<user id>.<expiry time>". It is not a real, signed JWT.
+const TOKEN_MS = 60 * 60 * 1000 // 1 hour, like JWT_EXPIRES_IN
+const makeToken = (user) => `mock.${user.id}.${Date.now() + TOKEN_MS}`
+const userIdFrom = (token) => token?.split('.')[1]
+const publicUser = ({ id, name, email, role, createdAt }) => ({ id, name, email, role, createdAt })
+
+// Like requireAuth + requireRole on the real server: 401 or 403, or returns the user.
+function requireRole({ db, token }, ...roles) {
+  const user = db.users.find((u) => u.id === userIdFrom(token))
+  const expired = Number(token?.split('.')[2]) < Date.now()
+  if (!user || expired) throw new MockError(401, 'UNAUTHENTICATED', 'Please log in again.')
+  if (!roles.includes(user.role)) throw new MockError(403, 'FORBIDDEN', 'Your account cannot do this.')
+  return user
+}
+
 const findEvent = (db, id) => {
   const event = db.events.find((e) => e.id === id)
   if (!event) throw notFound('Event')
@@ -58,6 +73,21 @@ const findEvent = (db, id) => {
 // 'METHOD /path' -> function that returns { status, data }.
 const routes = {
   'GET /health': () => ok({ mongo: 'mock', redis: 'mock' }),
+
+  // --- Accounts ---
+  'POST /auth/register': ({ db, body }) => {
+    const { name, email, password } = body
+    if (!name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8) throw invalid('Check your name, email and password.')
+    if (db.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw invalid('An account with this email already exists.')
+    const user = { id: crypto.randomUUID(), name, email, password, role: 'customer', createdAt: new Date().toISOString() }
+    db.users.push(user)
+    return ok({ user: publicUser(user), token: makeToken(user) }, 201)
+  },
+  'POST /auth/login': ({ db, body }) => {
+    const user = db.users.find((u) => u.email.toLowerCase() === body.email.toLowerCase() && u.password === body.password)
+    if (!user) throw new MockError(401, 'UNAUTHENTICATED', 'Wrong email or password.')
+    return ok({ token: makeToken(user), user: publicUser(user) })
+  },
 
   // --- Events ---
   'GET /events': ({ db }) => ok(db.events.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))),
@@ -75,16 +105,13 @@ function findRoute(method, path) {
   throw new MockError(404, 'NOT_FOUND', `The mock has no ${method} ${path}.`)
 }
 
-// Mock tokens look like "mock.customer1". They are not real JWTs.
-const userIdFrom = (token) => token?.split('.')[1]
-
 // Same inputs and output as realSend in api.js.
 export async function mockSend(method, path, body, token) {
   await new Promise((resolve) => setTimeout(resolve, DELAY_MS))
   if (!navigator.onLine) throw new Error('offline')
   try {
     const { handler, id } = findRoute(method, path)
-    return await withDb((db) => handler({ db, id, body, userId: userIdFrom(token) }))
+    return await withDb((db) => handler({ db, id, body, token }))
   } catch (err) {
     if (!(err instanceof MockError)) {
       console.error(err) // a bug in the mock, not an API error
