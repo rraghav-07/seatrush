@@ -32,19 +32,25 @@ The real-server code is written in step 1 but stays untested until the backend e
 8. **Expiry** is decided by the server. The browser countdown is only a display.
 9. **Seat colours** are green (available), amber (held) and navy (booked). Each status also has a text label or icon, so colour is never the only signal.
 
+10. **Visual style** follows `style.md`.
+
 API additions are listed in `api-changes.md`.
 
 ## Files in `client/src/`
 
-- **Core:** `main.jsx`, `App.jsx` (routes), `api.js`, `mock.js`, `auth.jsx` (login state and route guard), `index.css`
-- **`components/`:** `Nav`, `Status` (loading, empty and error), `SeatMap`, `Countdown`
-- **`pages/`:** `Events`, `EventDetail`, `Login`, `Register`, `Queue`, `Seats`, `Pay`, `Ticket`, `MyBookings`, `CreateEvent`, `MyEvents`, `Analytics`, `Audit`, `Users`, `NotFound`
+- **Core:** `main.jsx`, `App.jsx` (routes), `api.js`, `mock.js`, `mockData.js` (demo data), `auth.jsx` (login state and route guard), `hooks.js`, `format.js`, `index.css`
+- **`components/`:** `Nav`, `Page`, `Status` (loading, empty and error), `Icon`, `Field`, `EventCard`, `VenueFigure`, `SeatMap`, `Countdown`
+- **`pages/`:** `Home`, `Events`, `EventDetail`, `Login`, `Register`, `Queue`, `Seats`, `Pay`, `Ticket`, `MyBookings`, `CreateEvent`, `MyEvents`, `Analytics`, `Audit`, `Users`, `NotFound`
 
 Files are added in the step that needs them.
 
 ## Steps
 
-Stop after each step for a browser check.
+Steps 2 to 8 are built in one run. Each one ends with lint, a build, its browser checks and a commit.
+
+**Home page (built before step 2).** `/` is a home page and the event list moves to `/events`. It has a dark hero with an interactive isometric seat block (hover or tap a seat, and one goes available, held, then booked), upcoming events, how it works, what the seat colours mean, questions and a final link to the events. It uses no invented statistics, reviews or users. Check: the figure answers a tap and the keyboard, and "See events" opens `/events`.
+
+**After step 8.** Rework anything generic (`unslop`), then audit every page at 375 px and desktop width (`impeccable`), and re-run all checks.
 
 | # | Build | Browser check |
 |---|---|---|

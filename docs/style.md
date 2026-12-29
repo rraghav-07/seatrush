@@ -1,0 +1,47 @@
+# SeatRush visual style: "Doors open"
+
+The look of a printed gig ticket: big condensed type for the few things that matter in a hurry, quiet surfaces for everything else. Every page follows this file. The values live in `client/src/index.css` and nowhere else.
+
+## Colours
+
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `paper` | `#faf6ee` | Page background | |
+| `card` | `#ffffff` | Cards; text on dark colours | |
+| `ink` | `#1a1614` | Text | 16.7 on paper |
+| `muted` | `#625a53` | Secondary text | 6.3 on paper |
+| `line` | `#e4dccf` | Card borders and dividers (decoration only) | |
+| `control` | `#8a8178` | Borders of inputs and secondary buttons | 3.5 on paper |
+| `accent` | `#c9006b` | Main buttons, links, focus rings. Nothing else | 5.3 on paper, 5.7 with white text |
+| `accent-dark` | `#a30057` | Main button on hover | 7.8 with white text |
+| `accent-light` | `#ff5cad` | Links and focus rings on the dark hero | 6.5 on stage |
+| `available` | `#15803d` | Seat available: white text, seat number | 5.0 |
+| `held` | `#f59e0b` | Seat held: dark text, clock icon | 8.4 |
+| `booked` | `#1e3a5f` | Seat booked: white text, cross icon | 11.5 |
+| `error` | `#b3261e` | Errors, always with an icon and text | 6.1 on paper |
+| `stage` | `#17121a` | Home page hero, and the countdown disc | 17.1 with paper text |
+
+- Green, amber and navy mean seat status only. Each always comes with a text label or icon.
+- Your own held seat stays amber, with a thick dark outline, a tick and the label "Yours".
+
+## Type
+
+- **Antonio** (condensed): headings, queue position, countdown, seat numbers.
+- **Hanken Grotesk**: everything else, 16 px or more for body text, 14 px for small labels.
+- Both are self-hosted in `client/public/fonts` under the SIL Open Font License.
+- Sentence case everywhere. No all-caps labels, no italics.
+
+## Shapes
+
+- **Ticket stub** (notched edge, dashed tear line): event cards, the hold panel, bookings and the ticket. Nothing else.
+- Everything else is a plain white card: thin border, 8 px corners. No cards inside cards.
+- No gradients, glows or drop shadows, except a small shadow when an event card lifts.
+
+## Behaviour
+
+- One magenta button per screen, with a plain verb: "Pay ₹1,500", not "Continue".
+- Errors say what happened and what to do next.
+- The countdown stays in view while a seat is held. In the last 60 seconds the ring thickens, the digits grow and the text says "Less than a minute left".
+- Motion is 150 to 250 ms and only when something changes. The home figure, countdown and ticket reveal may be longer.
+- With reduced motion, changes are instant.
+- Everything works by mouse, touch and keyboard.

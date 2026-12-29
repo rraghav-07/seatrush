@@ -1,9 +1,71 @@
+/* Hallmark, custom theme "Doors open". The rules are in docs/style.md. */
 @import "tailwindcss";
 
-/* Seat status colours from section 12 of the spec.
-   Tailwind turns each into classes, e.g. bg-available, text-booked. */
+/* Self-hosted fonts. The "-ext" files hold extra characters, such as the rupee sign. */
+@font-face { font-family: "Antonio"; font-weight: 400 700; font-display: swap; src: url("/fonts/antonio.woff2") format("woff2"); }
+@font-face { font-family: "Antonio"; font-weight: 400 700; font-display: swap; src: url("/fonts/antonio-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400 700; font-display: swap; src: url("/fonts/hanken-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400 700; font-display: swap; src: url("/fonts/hanken-grotesk-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+
+/* Every colour in the app, defined once. Tailwind turns each into classes,
+   e.g. bg-available, text-muted. "initial" removes Tailwind's own colours. */
 @theme {
+  --color-*: initial;
+  --color-paper: #faf6ee;
+  --color-card: #ffffff;
+  --color-ink: #1a1614;
+  --color-muted: #625a53;
+  --color-line: #e4dccf;
+  --color-control: #8a8178;
+  --color-accent: #c9006b;
+  --color-accent-dark: #a30057;
+  --color-accent-light: #ff5cad;
   --color-available: #15803d; /* green */
   --color-held: #f59e0b;      /* amber */
   --color-booked: #1e3a5f;    /* navy */
+  --color-error: #b3261e;
+  --color-stage: #17121a;
+  --color-link: var(--color-accent);
+
+  --font-display: "Antonio", "Arial Narrow", sans-serif;
+  --font-body: "Hanken Grotesk", ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  html, body { overflow-x: clip; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-synthesis: none; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
+  p { text-wrap: pretty; }
+  button, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
+}
+
+@layer components {
+  /* On the dark hero, links and focus rings use the lighter magenta. */
+  .on-stage { --color-link: var(--color-accent-light); background: var(--color-stage); color: var(--color-paper); }
+
+  .link { color: var(--color-link); text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+  .link:hover { text-decoration-thickness: 2px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; transition: background-color 150ms, transform 150ms; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn-main { background: var(--color-accent); color: var(--color-card); }
+  .btn-main:hover:not(:disabled) { background: var(--color-accent-dark); }
+  .btn-plain { border-color: var(--color-control); }
+  .btn-plain:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 8px; }
+
+  /* Ticket stub: a card with a dashed tear line and a notch at each end of it. */
+  .stub { position: relative; overflow: hidden; }
+  .tear { position: relative; border-top: 2px dashed var(--color-line); }
+  .tear::before, .tear::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-paper); border: 1px solid var(--color-line); }
+  .tear::before { left: -11px; }
+  .tear::after { right: -11px; }
+}
+
+/* For people who ask their device for less motion, every change is instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
 }

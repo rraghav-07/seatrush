@@ -1,19 +1,14 @@
 // The page frame (nav, content, footer) and the URL -> page table.
 import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
 import Nav from './components/Nav.jsx'
+import Page from './components/Page.jsx'
+import Home from './pages/Home.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 // Stands in for pages that later steps will build.
-function Placeholder({ title, step }) {
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="mt-2 text-slate-600">Coming in step {step}.</p>
-    </>
-  )
-}
+const Placeholder = ({ title, step }) => <Page title={title} intro={`Coming in step ${step}.`} />
 
 // Calls GET /health once, to show that api.js reaches a server.
 function ServerStatus() {
@@ -21,18 +16,24 @@ function ServerStatus() {
   useEffect(() => {
     api.getHealth()
       .then((h) => setText(`Server: mongo ${h.mongo}, redis ${h.redis}`))
-      .catch((err) => setText(`Server error: ${err.message}`))
+      .catch((err) => setText(`Server: ${err.message}`))
   }, [])
   return <p>{text}</p>
 }
 
 export default function App() {
+  // A new page starts at the top, like a normal page load.
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col">
+      <a href="#main" className="btn btn-main absolute left-2 top-2 z-20 -translate-y-20 focus:translate-y-0">Skip to content</a>
       <Nav />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main id="main" className="flex-1">
         <Routes>
-          <Route path="/" element={<Placeholder title="Events" step={2} />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/events" element={<Placeholder title="Events" step={2} />} />
           <Route path="/events/:id" element={<Placeholder title="Event details" step={2} />} />
           <Route path="/login" element={<Placeholder title="Log in" step={3} />} />
           <Route path="/register" element={<Placeholder title="Register" step={3} />} />
@@ -49,9 +50,10 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <footer className="border-t border-slate-200 px-4 py-4 text-center text-sm text-slate-600">
-        <ServerStatus />
+      <footer className="border-t border-line px-4 py-6 text-center text-sm text-muted">
+        <p>SeatRush is a student project. No real tickets or payments.</p>
         {api.USE_MOCK && <p>Mock mode: all events, users and prices are demo data.</p>}
+        <ServerStatus />
       </footer>
     </div>
   )
