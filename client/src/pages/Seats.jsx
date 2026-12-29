@@ -11,9 +11,14 @@ import { useLoad } from '../hooks.js'
 import { lookOf } from '../seatLook.js'
 
 // Applies one seat:update message. The message never says whose seat it is, so
-// "mine" stays while the seat is held, and is cleared once it is not.
+// "mine" stays while the seat is held, and is cleared once it is not. If our time
+// is up, the countdown clears it instead, so that its message is always shown.
 function applyUpdate(seats, { seatNo, status }) {
-  return seats.map((seat) => (seat.seatNo === seatNo ? { ...seat, status, mine: seat.mine && status === 'held' } : seat))
+  return seats.map((seat) => {
+    if (seat.seatNo !== seatNo) return seat
+    const timeUp = status === 'available' && Date.parse(seat.holdExpiresAt) <= Date.now()
+    return { ...seat, status, mine: seat.mine && (status === 'held' || timeUp) }
+  })
 }
 
 // Moves keyboard focus once React has drawn the new screen.
