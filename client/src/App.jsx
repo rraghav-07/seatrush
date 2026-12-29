@@ -5,6 +5,8 @@ import * as api from './api.js'
 import Nav from './components/Nav.jsx'
 import Page from './components/Page.jsx'
 import Home from './pages/Home.jsx'
+import EventDetail from './pages/EventDetail.jsx'
+import Events from './pages/Events.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 // Stands in for pages that later steps will build.
@@ -33,8 +35,8 @@ export default function App() {
       <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/events" element={<Placeholder title="Events" step={2} />} />
-          <Route path="/events/:id" element={<Placeholder title="Event details" step={2} />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/login" element={<Placeholder title="Log in" step={3} />} />
           <Route path="/register" element={<Placeholder title="Register" step={3} />} />
           <Route path="/events/:id/queue" element={<Placeholder title="Waiting room" step={4} />} />

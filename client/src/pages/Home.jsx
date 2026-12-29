@@ -1,7 +1,11 @@
 // The home page: what SeatRush does, and one way in (the event list).
 import { Link } from 'react-router-dom'
+import * as api from '../api.js'
+import EventCard from '../components/EventCard.jsx'
 import Icon from '../components/Icon.jsx'
+import { ErrorBox, Loading } from '../components/Status.jsx'
 import VenueFigure from '../components/VenueFigure.jsx'
+import { useLoad } from '../hooks.js'
 
 const STEPS = [
   ['Wait your turn', 'Join the queue for an event. You see your position drop, and the seat map opens by itself when you reach the front.'],
@@ -24,6 +28,8 @@ const QUESTIONS = [
 ]
 
 export default function Home() {
+  const { data: events, error, reload } = useLoad(api.getEvents)
+
   return (
     <>
       <title>SeatRush | One seat, one buyer</title>
@@ -36,6 +42,17 @@ export default function Home() {
             <Link to="/events" className="btn btn-main mt-7">See events</Link>
           </div>
           <VenueFigure />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-4 pt-16">
+        <h2 className="text-4xl">Next on sale</h2>
+        <div className="mt-8">
+          {error && <ErrorBox error={error} onRetry={reload} />}
+          {!events && !error && <Loading label="Loading events" />}
+          <ul className="grid gap-5 md:grid-cols-3">
+            {events?.slice(0, 3).map((event) => <EventCard key={event.id} event={event} />)}
+          </ul>
         </div>
       </section>
 

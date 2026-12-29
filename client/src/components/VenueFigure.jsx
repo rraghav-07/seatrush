@@ -13,7 +13,8 @@ const FILL = { available: 'var(--color-available)', held: 'var(--color-held)', b
 const ICON = { held: 'clock', booked: 'cross' }
 
 // Isometric view: turns a 3D point into a 2D one. x goes right, y towards us, z up.
-const point = (x, y, z) => `${230 + (x - y) * 1.6},${96 + (x + y) * 0.8 - z * 1.6}`
+const spot = (x, y, z) => [230 + (x - y) * 1.6, 96 + (x + y) * 0.8 - z * 1.6]
+const point = (x, y, z) => spot(x, y, z).join()
 
 // A box from its two opposite corners: [outline, inner line along the top's front edges].
 function box(x0, y0, z0, x1, y1, z1) {
@@ -31,6 +32,13 @@ function Box({ corners, fill }) {
       <polyline points={inner} fill="none" strokeWidth="1" opacity="0.45" />
     </g>
   )
+}
+
+// The clock or cross on a seat's back, so colour is not the only sign of its status.
+function StatusMark({ status, at: [x, y] }) {
+  if (!ICON[status]) return null
+  return <Icon name={ICON[status]} className="" x={x - 6} y={y - 6} width="12" height="12"
+    style={{ color: status === 'held' ? 'var(--color-ink)' : 'var(--color-card)' }} />
 }
 
 // Back row first, so nearer seats cover farther ones.
@@ -88,7 +96,7 @@ export default function VenueFigure() {
 
   return (
     <div ref={figure}>
-      <svg viewBox="0 0 440 330" className="w-full" aria-hidden="true" onPointerLeave={() => setActive(null)}>
+      <svg viewBox="-16 8 462 322" className="w-full" aria-hidden="true" onPointerLeave={() => setActive(null)}>
         {/* the raised floor under each row, then its seats */}
         {SEATS.map(({ id, x, y, floor }) => (
           <g key={id}>
@@ -96,6 +104,7 @@ export default function VenueFigure() {
             <g style={{ transition: 'transform 250ms', transform: active === id ? 'translateY(-7px)' : 'none' }}>
               <Box corners={[x, y, floor + 1, x + 15, y + 4, floor + 19]} fill={FILL[statusOf(id)]} />
               <Box corners={[x, y + 4, floor + 1, x + 15, y + 16, floor + 7]} fill={FILL[statusOf(id)]} />
+              <StatusMark status={statusOf(id)} at={spot(x + 7.5, y + 4, floor + 13)} />
             </g>
           </g>
         ))}

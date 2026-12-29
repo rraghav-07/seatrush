@@ -6,10 +6,11 @@ const PATHS = {
   alert: 'M12 8v5M12 16.5v.5M12 3 2.5 20h19L12 3Z',
 }
 
-export default function Icon({ name, className = 'size-5' }) {
+// Extra props (x, y, width…) let the home page figure place an icon inside its drawing.
+export default function Icon({ name, className = 'size-5', ...rest }) {
   return (
     <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none" stroke="currentColor"
-      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>
       <path d={PATHS[name]} />
     </svg>
   )

@@ -1,87 +1,35 @@
 // A fake server that runs in the browser, used until the real backend exists.
 // localStorage plays the database and BroadcastChannel plays Socket.IO.
 // Only api.js imports this file.
+import { seed } from './mockData.js'
 
-const DB_KEY = 'seatrush-mock-db' // delete this key in DevTools to reset the demo data
+const DB_KEY = 'seatrush-mock-db-2' // delete this key in DevTools to reset the demo data
 const CHANNEL = 'seatrush-mock-socket'
 const DELAY_MS = 200 // pretend network delay, so loading states are visible
 
-// --- Demo data (all made up) ---
+// --- Socket messages from the "server" ---
 
-// One seat per row and number, like the real "one document per seat per event".
-function makeSeats(event) {
-  const seats = []
-  for (const category of event.layout.categories) {
-    for (const row of category.rows) {
-      for (let n = 1; n <= event.layout.seatsPerRow; n++) {
-        const seatNo = `${row}${n}`
-        seats.push({
-          id: `${event.id}-${seatNo}`, eventId: event.id, seatNo,
-          category: category.name, price: category.price,
-          status: 'available', holdBy: null, holdExpiresAt: null, bookingId: null,
-        })
-      }
-    }
-  }
-  return seats
-}
+const sender = new BroadcastChannel(CHANNEL)
+let outbox = [] // messages waiting for the current database work to be saved
 
-function seed() {
-  const daysAhead = (days) => new Date(Date.now() + days * 86400000).toISOString()
-  const createdAt = new Date().toISOString()
-  // The mock keeps plain passwords. The real server must store bcrypt hashes.
-  const user = (id, name, role) =>
-    ({ id, name, role, email: `${id}@example.com`, password: 'demo1234', createdAt })
-  const events = [
-    {
-      id: 'e1', title: 'Demo Rock Night', venue: 'Demo Arena', startsAt: daysAhead(14),
-      organiserId: 'organiser1',
-      layout: { rows: 6, seatsPerRow: 10, categories: [
-        { name: 'Gold', price: 1500, rows: ['A', 'B'] },
-        { name: 'Silver', price: 800, rows: ['C', 'D', 'E', 'F'] },
-      ] },
-    },
-    {
-      id: 'e2', title: 'Demo Comedy Evening', venue: 'Demo Theatre', startsAt: daysAhead(21),
-      organiserId: 'organiser1',
-      layout: { rows: 4, seatsPerRow: 8, categories: [
-        { name: 'Standard', price: 500, rows: ['A', 'B', 'C', 'D'] },
-      ] },
-    },
-    {
-      id: 'e3', title: 'Demo Tech Talk', venue: 'Demo Hall', startsAt: daysAhead(30),
-      organiserId: 'organiser2',
-      layout: { rows: 5, seatsPerRow: 6, categories: [
-        { name: 'Front', price: 400, rows: ['A'] },
-        { name: 'General', price: 200, rows: ['B', 'C', 'D', 'E'] },
-      ] },
-    },
-  ]
-  return {
-    users: [
-      user('customer1', 'Demo Customer 1', 'customer'),
-      user('customer2', 'Demo Customer 2', 'customer'),
-      user('organiser1', 'Demo Organiser 1', 'organiser'),
-      user('organiser2', 'Demo Organiser 2', 'organiser'),
-      user('admin1', 'Demo Admin', 'admin'),
-    ],
-    events,
-    seats: events.flatMap(makeSeats),
-    bookings: [], payments: [], audit: [],
-  }
-}
+// Send an event to a room, or to one user if toUserId is given.
+const emit = (event, payload, toUserId) => outbox.push({ event, payload, toUserId })
 
 // --- Database access ---
 
 // Runs work(db) while holding one lock shared by all windows, then saves.
-// Holds, the expiry sweeper and queue admission will all use this, so no two of
+// Holds, the expiry sweeper and queue admission all use this, so no two of
 // them can read the same old data. It does the job of MongoDB's atomic update.
-// If work() throws, nothing is saved, like an aborted transaction.
+// If work() throws, nothing is saved or sent, like an aborted transaction.
 function withDb(work) {
   return navigator.locks.request(DB_KEY, () => {
-    const db = JSON.parse(localStorage.getItem(DB_KEY)) ?? seed()
+    const before = localStorage.getItem(DB_KEY)
+    const db = JSON.parse(before) ?? seed()
+    outbox = []
     const result = work(db)
-    localStorage.setItem(DB_KEY, JSON.stringify(db))
+    const after = JSON.stringify(db)
+    if (after !== before) localStorage.setItem(DB_KEY, after)
+    outbox.forEach((message) => sender.postMessage(message)) // tell the windows only after saving
     return result
   })
 }
@@ -97,9 +45,24 @@ class MockError extends Error {
   }
 }
 
-// 'METHOD /path' -> function that returns { status, data }. Later steps add more.
+const ok = (data, status = 200) => ({ status, data })
+const notFound = (what) => new MockError(404, 'NOT_FOUND', `${what} not found.`)
+const invalid = (message) => new MockError(400, 'VALIDATION', message)
+
+const findEvent = (db, id) => {
+  const event = db.events.find((e) => e.id === id)
+  if (!event) throw notFound('Event')
+  return event
+}
+
+// 'METHOD /path' -> function that returns { status, data }.
 const routes = {
-  'GET /health': () => ({ status: 200, data: { mongo: 'mock', redis: 'mock' } }),
+  'GET /health': () => ok({ mongo: 'mock', redis: 'mock' }),
+
+  // --- Events ---
+  'GET /events': ({ db }) => ok(db.events.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))),
+  'GET /events/:id': ({ db, id }) => ok(findEvent(db, id)),
+  // (more routes)
 }
 
 // Finds the route for a path and reads its :id, e.g. /events/e1 fits /events/:id.
@@ -109,7 +72,7 @@ function findRoute(method, path) {
     const match = path.match(new RegExp(`^${pattern.replace(':id', '([^/]+)')}$`))
     if (routeMethod === method && match) return { handler, id: match[1] }
   }
-  throw new MockError(404, 'NOT_FOUND', `The mock has no ${method} ${path} yet.`)
+  throw new MockError(404, 'NOT_FOUND', `The mock has no ${method} ${path}.`)
 }
 
 // Mock tokens look like "mock.customer1". They are not real JWTs.
@@ -132,13 +95,6 @@ export async function mockSend(method, path, body, token) {
 }
 
 // --- Fake Socket.IO ---
-
-const sender = new BroadcastChannel(CHANNEL)
-
-// Server side: send an event to every window. Pass toUserId for a private message.
-export function broadcast(event, payload, toUserId) {
-  sender.postMessage({ event, payload, toUserId })
-}
 
 // Client side: behaves like the object that io() returns.
 export function mockSocket(token) {

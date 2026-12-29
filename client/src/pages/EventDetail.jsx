@@ -1,0 +1,44 @@
+// One event: when, where, prices, and the way into the queue.
+import { Link, useParams } from 'react-router-dom'
+import * as api from '../api.js'
+import Page from '../components/Page.jsx'
+import { ErrorBox, Loading } from '../components/Status.jsx'
+import { money, when } from '../format.js'
+import { useLoad } from '../hooks.js'
+
+export default function EventDetail() {
+  const { id } = useParams()
+  const { data: event, error, reload } = useLoad(api.getEvent, id)
+
+  if (error?.code === 'NOT_FOUND') {
+    return (
+      <Page title="Event not found" intro="This event does not exist, or it has been removed.">
+        <Link to="/events" className="btn btn-main">See all events</Link>
+      </Page>
+    )
+  }
+  if (!event) return <Page title="Event">{error ? <ErrorBox error={error} onRetry={reload} /> : <Loading label="Loading event" />}</Page>
+
+  return (
+    <Page title={event.title} intro={`${when(event.startsAt)} at ${event.venue}`}>
+      <div className="grid items-start gap-8 md:grid-cols-[3fr_2fr]">
+        <section>
+          <h2 className="text-2xl">Prices</h2>
+          <ul className="mt-3">
+            {event.layout.categories.map((c) => (
+              <li key={c.name} className="flex items-baseline justify-between gap-4 border-b border-line py-3">
+                <span><strong>{c.name}</strong> <span className="text-muted">{c.rows.length > 1 ? 'rows' : 'row'} {c.rows.join(', ')}</span></span>
+                <span className="font-display text-2xl font-bold">{money(c.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="card p-6">
+          <h2 className="text-2xl">Get a seat</h2>
+          <p className="mt-2 mb-5 text-muted">You join a queue first. When it is your turn, the seat map opens and you have five minutes to pay for the seat you hold.</p>
+          <Link to={`/events/${id}/queue`} className="btn btn-main w-full">Join the queue</Link>
+        </section>
+      </div>
+    </Page>
+  )
+}
