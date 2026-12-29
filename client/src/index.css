@@ -37,11 +37,16 @@
   --animate-step: step 250ms ease-out;
   @keyframes step { from { transform: translateY(-24px); opacity: 0; } }
 
+  /* The login and sign-up forms settle in softly */
+  --animate-settle: settle 250ms ease-out;
+  @keyframes settle { from { transform: translateY(12px); opacity: 0; } }
+
   --font-display: "Antonio", "Arial Narrow", sans-serif;
   --font-body: "Hanken Grotesk", ui-sans-serif, sans-serif;
 }
 
 @layer base {
+  :root { --corner: 8px; } /* corners of buttons and inputs */
   html, body { overflow-x: clip; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-synthesis: none; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
@@ -56,10 +61,19 @@
   /* On the dark hero, links and focus rings use the lighter magenta. */
   .on-stage { --color-link: var(--color-accent-light); background: var(--color-stage); color: var(--color-paper); }
 
+  .input { min-height: 48px; padding-inline: 12px; border-radius: var(--corner); }
+
+  /* Login and sign-up: rounder and roomier than the rest of the app */
+  .soft { --corner: 28px; }
+  .soft .input { min-height: 56px; padding-inline: 22px; }
+  .soft form .btn { min-height: 56px; font-size: 18px; }
+  /* A warm light from above, on a dark area */
+  .house-light { background-image: radial-gradient(75% 60% at 50% 0%, color-mix(in srgb, var(--color-paper) 24%, transparent), transparent); }
+
   .link { display: inline-block; padding-block: 4px; color: var(--color-link); text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
   .link:hover { text-decoration-thickness: 2px; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; transition: background-color 150ms, transform 150ms; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border-radius: var(--corner); border: 1px solid transparent; font-weight: 600; transition: background-color 150ms, transform 150ms; }
   .btn:active { transform: translateY(1px); }
   .btn:disabled { opacity: .6; cursor: progress; }
   .btn-main { background: var(--color-accent); color: var(--color-card); }

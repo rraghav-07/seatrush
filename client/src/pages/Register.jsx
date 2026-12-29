@@ -1,7 +1,6 @@
-// Create a customer account. Checks the form here first; the server checks it again.
+// The sign-up form, inside AuthLayout.jsx. Creates a customer account. Checks the form here first; the server checks it again.
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
-import AuthLayout from '../components/AuthLayout.jsx'
+import { Navigate, useLocation } from 'react-router-dom'
 import Field from '../components/Field.jsx'
 import { ErrorBox } from '../components/Status.jsx'
 import { startPage, useAuth } from '../hooks.js'
@@ -43,7 +42,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout title="Create an account" intro="You need one to queue for seats and keep your tickets.">
+    <>
       {/* noValidate: we show our own messages instead of the browser's */}
       <form onSubmit={submit} noValidate className="grid gap-5">
         {serverError && <ErrorBox error={serverError} />}
@@ -52,7 +51,6 @@ export default function Register() {
         <Field id="password" label="Password" hint="At least 8 characters." type="password" autoComplete="new-password" value={form.password} onChange={change} error={errors.password} />
         <button className="btn btn-main" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
       </form>
-      <p className="mt-6">Already have one? <Link to="/login" state={state} className="link">Log in</Link></p>
-    </AuthLayout>
+    </>
   )
 }

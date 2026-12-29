@@ -48,7 +48,7 @@ Files are added in the step that needs them. Each one is explained in `frontend-
 
 Steps 2 to 8 are built in one run. Each one ends with lint, a build, its browser checks and a commit.
 
-**Landing page and split login (built after step 8).** `/` is the landing page (`src/landing/`): a dark auditorium with a spotlight, a simulated rush for one seat, three scenes and placeholder contact details. Logged-in users go from `/` to `/home`. `/login` and `/register` share a split layout with the seat figure. After login everyone goes to `/home`, or back to the page they wanted; logout goes to `/`. Guests can still browse `/events`. Check: log in as each of the three roles.
+**Landing page and split login (built after step 8).** `/` is the landing page (`src/landing/`): a dark auditorium with a spotlight, a simulated rush for one seat, three scenes and placeholder contact details. Logged-in users go from `/` to `/home`. `/login` and `/register` share a split layout with no top bar: a rounded form with a sliding switch, and a softly lit panel with the SeatRush name and the seat figure. After login everyone goes to `/home`, or back to the page they wanted; logout goes to `/`. Guests can still browse `/events`. Check: log in as each of the three roles.
 
 **Home page (built before step 2, now at `/home`, login required).** `/home` is a home page and the event list moves to `/events`. It has a dark hero with an interactive isometric seat block (hover or tap a seat, and one goes available, held, then booked), upcoming events, how it works, what the seat colours mean, questions and a final link to the events. It uses no invented statistics, reviews or users. Check: the figure answers a tap and the keyboard, and "See events" opens `/events`.
 

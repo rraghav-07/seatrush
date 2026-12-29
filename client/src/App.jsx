@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
 import { RequireRole } from './auth.jsx'
+import AuthLayout from './components/AuthLayout.jsx'
 import Nav from './components/Nav.jsx'
 import SlimBar from './components/SlimBar.jsx'
 import { useAuth } from './hooks.js'
@@ -30,8 +31,8 @@ const ORGANISER = ['organiser', 'admin']
 const ADMIN = ['admin']
 const EVERYONE = ['customer', 'organiser', 'admin'] // anyone logged in
 
-// These pages have the slim dark bar instead of the main nav
-const SLIM_BAR = ['/', '/login', '/register']
+// Login and sign-up have no top bar: their panel shows the name instead
+const NO_BAR = ['/login', '/register']
 
 // Calls GET /health once, to show that api.js reaches a server.
 function ServerStatus() {
@@ -60,15 +61,17 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="btn btn-main absolute left-2 top-2 z-20 -translate-y-20 focus:translate-y-0">Skip to content</a>
-      {SLIM_BAR.includes(pathname) ? <SlimBar /> : <Nav />}
+      {pathname === '/' ? <SlimBar /> : !NO_BAR.includes(pathname) && <Nav />}
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Routes>
           <Route path="/" element={user ? <Navigate to="/home" replace /> : <Landing />} />
           <Route path="/home" element={<RequireRole roles={EVERYONE}><Home /></RequireRole>} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetail />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
           <Route path="/events/:id/queue" element={<RequireRole roles={CUSTOMER}><Queue /></RequireRole>} />
           <Route path="/events/:id/seats" element={<RequireRole roles={CUSTOMER}><Seats /></RequireRole>} />
           <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Pay /></RequireRole>} />
