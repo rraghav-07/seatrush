@@ -5,7 +5,7 @@ The backend is built in four groups, with approval before each one. It follows `
 | Group | Milestones | Status |
 |---|---|---|
 | A | M0 to M2: setup, accounts, events and seats, seed script | Done: all 25 tests and the manual checks passed |
-| B | M3 to M6: naive baseline, atomic hold, expiry, booking | Not started |
+| B | M3 to M6: naive baseline, atomic hold, expiry, booking | Done: all 52 tests passed (25 from group A, 27 new). Comparison in `results/compare-holds.md` |
 | C | M7 and M8: live updates, waiting room, queue demo | Not started |
 | D | M10: analytics, audit log, users. Then switch off the mock | Not started |
 
@@ -21,13 +21,13 @@ Not in these groups: load tests (M11), bot detection (M12) and the README (M13).
 
 | Folder in `server/` | Group A | Later |
 |---|---|---|
-| `src/` | `index`, `app`, `config`, `db`, `redis`, `errors` | |
+| `src/` | `index`, `app`, `config`, `db`, `redis`, `errors` | B: `repeat` |
 | `src/middleware/` | `auth` | C: `admitted` |
 | `src/models/` | `User`, `Event`, `Seat` | B: `Booking`, `Payment`, `AuditLog` |
 | `src/routes/` | `auth`, `events` | B: `seats`, `bookings`, `naive`. C: `queue`. D: `organiser`, `admin` |
-| `src/services/` | `eventService` | B: `holdService`, `bookingService`, `sweeper`. C: `waitingRoom` |
+| `src/services/` | `eventService` | B: `naiveHold`, `holdService`, `bookingService`, `sweeper`. C: `waitingRoom` |
 | `src/realtime/` | | C: `socket`, `changeStream` |
-| `scripts/` | `seed` | C: `demo` |
+| `scripts/` | `seed` | B: `compareHolds`. C: `demo` |
 | `test/` | `test.env`, `helpers`, `safety`, `m0`, `m1`, `m2` | One file per milestone |
 
 ## Settings
@@ -112,7 +112,7 @@ There is never a TTL index on `seats`: it would delete the seats.
 
 ## Group B: holds and bookings
 
-- **Naive baseline:** reads the seat, then writes it. Two parallel requests can both succeed. This is a **double hold**, not a double booking. No delay is added to force it, and the test reports how often it happened.
+- **Naive baseline:** reads the seat, then writes it. Two parallel requests can both succeed. This is a **double hold**, not a double booking. No delay is added to force it, and the test reports how often it happened. A user who already holds another seat of the event gets `HOLD_LIMIT` here too.
 - **Hold:** free this user's own expired hold, then run the one conditional update of section 8.
   - Two racing requests of one user can hit the unique `{eventId, holdBy}` index (error 11000). That returns `HOLD_LIMIT`, not a 500.
   - If nothing matched, a second read only chooses between `HOLD_LIMIT` and `SEAT_UNAVAILABLE`.
@@ -123,7 +123,10 @@ There is never a TTL index on `seats`: it would delete the seats.
 - **Booking:** seat, booking, payment and audit entry in one transaction, which checks the holder and the expiry again. A failed payment also uses one transaction.
   - Bookings are looked up by `userId` and `idempotencyKey`.
   - If the same key arrives twice at once, the second request may find the seat already booked. It looks up the key again before returning an error, so both get the same booking.
+  - A user who pays again for a seat they already booked gets that booking back, even with a new key (see `api-changes.md`).
+- **Audit log:** a booking and its log entry are saved together or not at all. For a hold, release or expiry, a failed log entry is printed in the terminal and the seat change stays, because a transaction on every hold would slow down the busiest route.
 - **Tests:** M4 runs 100 parallel rounds. M5 uses `HOLD_SECONDS=10`. M6 makes the audit write fail and checks that nothing else was saved.
+- **`npm run compare`:** sends parallel holds to the naive and atomic routes and prints the measured results side by side. It uses only `seatrush_test`, and a new event for each route in every round. `HOLD_LIMIT` has its own row and must be 0; if not, it warns that the run is not valid. It is not the k6 load test (M11).
 
 ## Group C: live updates and waiting room
 

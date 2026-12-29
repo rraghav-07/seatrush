@@ -31,6 +31,11 @@ checkSettings(settings, isTest)
 
 // An empty setting counts as missing, so a copied .env.example works
 const get = (name, fallback) => settings[name]?.trim() || fallback
+const getNumber = (name, fallback) => {
+  const value = Number(get(name, fallback))
+  if (!(value > 0)) throw new Error(`${name} must be a number above 0.`)
+  return value
+}
 
 export const config = {
   isProduction: process.env.NODE_ENV === 'production',
@@ -49,4 +54,7 @@ export const config = {
   jwtExpiresIn: get('JWT_EXPIRES_IN', '1h'),
   port: Number(get('PORT', 4000)),
   clientOrigin: get('CLIENT_ORIGIN', 'http://localhost:5173'),
+  holdSeconds: getNumber('HOLD_SECONDS', 300),
+  sweepIntervalMs: getNumber('SWEEP_INTERVAL_MS', 1000),
+  naiveRoutes: get('NAIVE_ROUTES') === 'true', // off unless it is exactly "true"
 }

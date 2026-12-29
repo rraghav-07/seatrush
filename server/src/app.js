@@ -6,13 +6,16 @@ import { pingMongo } from './db.js'
 import { errorHandler, notFound, withTimeout } from './errors.js'
 import { pingRedis } from './redis.js'
 import { authRoutes } from './routes/auth.js'
+import { bookingRoutes } from './routes/bookings.js'
 import { eventRoutes } from './routes/events.js'
+import { naiveRoutes } from './routes/naive.js'
+import { seatRoutes } from './routes/seats.js'
 
 // A live check. No answer within 2 seconds counts as down.
 const check = (ping) => withTimeout(ping(), 2000).then(() => 'up', () => 'down')
 
-// Tests can pass their own pings, to act out a lost database.
-export function createApp({ mongoPing = pingMongo, redisPing = pingRedis } = {}) {
+// Tests can pass their own pings, to act out a lost database, and turn on the naive routes.
+export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive = config.naiveRoutes } = {}) {
   const app = express()
   app.disable('x-powered-by') // no need to tell visitors what we run on
   app.use(cors({ origin: config.clientOrigin }))
@@ -28,6 +31,9 @@ export function createApp({ mongoPing = pingMongo, redisPing = pingRedis } = {})
   })
   app.use('/auth', authRoutes)
   app.use('/events', eventRoutes)
+  app.use('/seats', seatRoutes)
+  app.use('/bookings', bookingRoutes)
+  if (naive) app.use('/naive', naiveRoutes)
 
   app.use(() => { throw notFound('This address was') })
   app.use(errorHandler)

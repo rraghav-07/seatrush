@@ -5,6 +5,7 @@ import { config } from './config.js'
 import { connectMongo, createIndexes } from './db.js'
 import { reason } from './errors.js'
 import { connectRedis } from './redis.js'
+import { startSweeper } from './services/sweeper.js'
 
 function stop(message) {
   console.error(`SeatRush could not start. ${message}`)
@@ -21,6 +22,9 @@ try {
 } catch (err) {
   stop(err.message)
 }
+
+startSweeper()
+if (config.naiveRoutes) console.warn('Warning: the unsafe naive routes are on')
 
 const server = createServer(createApp())
 server.once('error', (err) => stop(`Port ${config.port} cannot be used (${reason(err)}).`))

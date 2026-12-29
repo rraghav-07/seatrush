@@ -6,6 +6,8 @@ const { createApp } = await import('../src/app.js')
 const { connectMongo, createIndexes } = await import('../src/db.js')
 const { connectRedis, redis } = await import('../src/redis.js')
 const { makeToken } = await import('../src/middleware/auth.js')
+const { Event } = await import('../src/models/Event.js')
+const { Seat } = await import('../src/models/Seat.js')
 const { User } = await import('../src/models/User.js')
 
 // The last check before anything is deleted
@@ -28,10 +30,11 @@ export async function cleanUp() {
 let server
 let address
 
-// Port 0 = any free port, so tests also work while the real server is running
-export async function listen(pings) {
+// Port 0 = any free port, so tests also work while the real server is running.
+// The options go to createApp, e.g. { naive: true }.
+export async function listen(options) {
   server?.close()
-  server = createServer(createApp(pings))
+  server = createServer(createApp(options))
   await new Promise((resolve) => server.listen(0, resolve))
   address = `http://localhost:${server.address().port}`
 }
@@ -70,3 +73,19 @@ export async function makeUser(role) {
   const user = await User.create({ name: `Test ${role}`, email: `${role}${++count}@test.example`, passwordHash: 'not used', role })
   return { id: user.id, token: makeToken(user) }
 }
+
+// Makes new events and returns the seat ids of each: [['id of A1', 'id of A2'], ...]
+// A user can hold one seat per event, so a test that repeats takes a new event each time.
+export async function makeEvents(eventCount, seatsPerEvent = 1) {
+  const layout = { rows: 1, seatsPerRow: seatsPerEvent, categories: [{ name: 'Only', price: 100, rows: ['A'] }] }
+  const events = await Event.insertMany(Array.from({ length: eventCount }, (_, i) => ({
+    title: `Test event ${i + 1}`, type: 'Test', venue: 'Test hall', layout,
+    startsAt: new Date(Date.now() + 86_400_000), organiserId: new mongoose.Types.ObjectId(),
+  })))
+  const seats = await Seat.insertMany(events.flatMap((event) =>
+    Array.from({ length: seatsPerEvent }, (_, i) => ({ eventId: event._id, seatNo: `A${i + 1}`, category: 'Only', price: 100 }))))
+  return events.map((event) => seats.filter((seat) => seat.eventId.equals(event._id)).map((seat) => seat.id))
+}
+
+// Acts out the end of a hold without waiting for it.
+export const expireHold = (seatId) => Seat.updateOne({ _id: seatId }, { holdExpiresAt: new Date(Date.now() - 1000) })

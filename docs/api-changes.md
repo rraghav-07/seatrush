@@ -75,6 +75,12 @@ seatSchema.index({ eventId: 1, holdBy: 1 },
 
 A second hold then fails with duplicate key error 11000, which the API turns into `HOLD_LIMIT`. Release the user's own expired hold before the hold query, so one the sweeper hasn't reached yet doesn't block them.
 
+## New rule: paying again for a seat you already booked
+
+If `payOk` is true and the same user has already booked this seat, `POST /bookings` returns that booking with 200, even if the `idempotencyKey` is new. It never makes a second booking or payment. Other users still get `NOT_HOLDER`.
+
+**Reason.** If the reply to a successful payment is lost and the user refreshes the payment page, the page makes a new key. Without this rule the server would answer `NOT_HOLDER`, and the page would say "You were not charged" although the seat is booked.
+
 ## Differences from the PDF's database design
 
 | PDF | SeatRush | Reason |
