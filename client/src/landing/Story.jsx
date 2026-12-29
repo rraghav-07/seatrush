@@ -2,6 +2,7 @@
 // pauses when it leaves, and shows its last frame at once with reduced motion.
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import Poster from '../components/Poster.jsx'
 
 // Counts from 0 to "last", one step every "ms", while the element is on screen.
 function useSteps(last, ms) {
@@ -83,16 +84,13 @@ function TicketScene({ seat }) {
   const [ref, step] = useSteps(1, 200)
   return (
     <Scene title="The ticket appears" text="Pay before the timer ends and the seat is booked. Your ticket is ready straight away.">
-      <div ref={ref} aria-hidden="true" className="min-h-64">
+      <div ref={ref} aria-hidden="true" className="min-h-96">
         {step > 0 && (
           <div className="card stub animate-reveal mx-auto max-w-sm text-left">
-            <div className="p-6">
-              <p className="font-display text-3xl font-bold">Your event</p>
-              <p className="mt-1 text-muted">Sample ticket</p>
-            </div>
+            <Poster title="Your event" className="aspect-video" />
             <div className="tear" />
             <div className="flex items-end justify-between p-6">
-              <p><span className="block text-muted">Seat</span><strong className="font-display text-7xl leading-none">{seat}</strong></p>
+              <p><span className="block text-muted">Sample ticket, seat</span><strong className="font-display text-7xl leading-none">{seat}</strong></p>
               <p className="flex items-center gap-1 rounded bg-booked px-3 py-1 font-semibold text-card"><Icon name="cross" className="size-4" />Booked</p>
             </div>
           </div>

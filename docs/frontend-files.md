@@ -38,7 +38,8 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `Icon.jsx` | The line icons: clock, cross, tick, down arrow, alert |
 | `Field.jsx` | A labelled input with a hint and an error |
 | `Table.jsx` | A table whose rows become blocks on a phone |
-| `EventCard.jsx` | An event as a ticket stub |
+| `Poster.jsx` | The picture on top of a ticket, with date and title. Picks one of five photos by words in the title |
+| `EventCard.jsx` | An event as a ticket: picture on top, details on the stub |
 | `VenueFigure.jsx` | The interactive drawing on the home, login and sign-up pages. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
 | `SeatMap.jsx` | The seat grid and legend. `memo` means a live update redraws only the seat that changed. `blockSizes` decides where the walking aisles go; they are display only |
 | `Screen.jsx` | The curved screen below the last row, drawn as SVG, with "Screen this way" |

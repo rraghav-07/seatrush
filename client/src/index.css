@@ -104,6 +104,8 @@
   .tear::before, .tear::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-paper); border: 1px solid var(--color-line); }
   .tear::before { left: -11px; }
   .tear::after { right: -11px; }
+  /* The title on a ticket's picture: the picture darkens behind it, so it can be read */
+  .poster-title { background-image: linear-gradient(to top, color-mix(in srgb, var(--color-stage) 90%, transparent), color-mix(in srgb, var(--color-stage) 75%, transparent) calc(100% - 5rem), transparent); }
   /* On wide screens this tear line stands up, between two halves side by side */
   @media (min-width: 768px) {
     .tear-side { border-top: 0; border-left: 2px dashed var(--color-line); }

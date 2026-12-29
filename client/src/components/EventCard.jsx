@@ -1,7 +1,7 @@
-// One event as a ticket stub. The whole card is a link and lifts a little on hover.
+// One event as a ticket: its picture on top, the details on the stub below. The whole card is a link and lifts a little on hover.
 import { Link } from 'react-router-dom'
 import { money, when } from '../format.js'
-import DateTile from './DateTile.jsx'
+import Poster from './Poster.jsx'
 
 export default function EventCard({ event }) {
   const { categories, rows, seatsPerRow } = event.layout
@@ -10,16 +10,13 @@ export default function EventCard({ event }) {
     <li className="flex">
       <Link to={`/events/${event.id}`} data-event={event.id}
         className="card stub flex w-full flex-col transition duration-200 hover:-translate-y-1 hover:shadow-md focus-visible:-translate-y-1">
-        <span className="flex flex-1 items-start gap-5 p-6">
-          <DateTile date={event.startsAt} />
-          <span className="min-w-0">
-            <span className="block font-display text-3xl leading-tight font-bold wrap-break-word">{event.title}</span>
-            <span className="mt-2 block">{when(event.startsAt)}</span>
-            <span className="block text-muted">{event.venue}, {rows * seatsPerRow} seats</span>
-          </span>
-        </span>
+        <Poster title={event.title} date={event.startsAt} className="aspect-4/3 flex-1" />
         <span className="tear block" />
-        <span className="flex items-center justify-between gap-3 px-6 py-5">
+        <span className="block px-6 pt-5">
+          <span className="block text-lg font-semibold">{when(event.startsAt)}</span>
+          <span className="block text-muted">{event.venue}, {rows * seatsPerRow} seats</span>
+        </span>
+        <span className="flex items-center justify-between gap-3 px-6 pt-3 pb-5">
           <span className="font-semibold text-accent">View event</span>
           <span>From <strong className="text-lg">{money(cheapest)}</strong></span>
         </span>

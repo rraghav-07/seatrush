@@ -1,8 +1,8 @@
 // The customer's own bookings, newest first (the server sorts them).
 import { Link } from 'react-router-dom'
 import * as api from '../api.js'
-import DateTile from '../components/DateTile.jsx'
 import Page from '../components/Page.jsx'
+import Poster from '../components/Poster.jsx'
 import { Empty, ErrorBox, Loading } from '../components/Status.jsx'
 import { when } from '../format.js'
 import { useLoad } from '../hooks.js'
@@ -23,15 +23,13 @@ export default function MyBookings() {
         {bookings?.map(({ id, event, seat }) => (
           <li key={id}>
             <Link to={`/bookings/${id}`} className="card stub block transition-colors hover:border-control">
-              <span className="flex items-start gap-5 p-6">
-                <DateTile date={event.startsAt} />
-                <span className="min-w-0">
-                  <span className="block font-display text-3xl leading-tight font-bold wrap-break-word">{event.title}</span>
-                  <span className="mt-2 block text-muted">{when(event.startsAt)}</span>
-                </span>
-              </span>
+              <Poster title={event.title} date={event.startsAt} />
               <span className="tear block" />
-              <span className="flex items-center justify-between px-6 py-4">
+              <span className="block px-6 pt-5">
+                <span className="block text-lg font-semibold">{when(event.startsAt)}</span>
+                <span className="block text-muted">{event.venue}</span>
+              </span>
+              <span className="flex items-center justify-between px-6 pt-2 pb-5">
                 <span>Seat <strong className="ml-1 font-display text-4xl">{seat.seatNo}</strong></span>
                 <span className="font-semibold text-accent">View ticket</span>
               </span>
