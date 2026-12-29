@@ -27,6 +27,10 @@
   --color-stage: #17121a;
   --color-link: var(--color-accent);
 
+  /* A number that drops into place when it changes */
+  --animate-step: step 250ms ease-out;
+  @keyframes step { from { transform: translateY(-24px); opacity: 0; } }
+
   --font-display: "Antonio", "Arial Narrow", sans-serif;
   --font-body: "Hanken Grotesk", ui-sans-serif, sans-serif;
 }

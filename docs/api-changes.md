@@ -30,7 +30,7 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
   seat:  { seatNo, category, price } }
 ```
 
-**Queue position** starts at 1, so 1 means next (`ZRANK + 1`).
+**Queue position** starts at 1, so 1 means next (`ZRANK + 1`). It is 0 for someone who is not waiting: either already admitted (`admitted: true`) or never joined.
 
 ## New rule: one held seat per event
 

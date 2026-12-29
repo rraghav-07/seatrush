@@ -10,6 +10,7 @@ import EventDetail from './pages/EventDetail.jsx'
 import Events from './pages/Events.jsx'
 import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Queue from './pages/Queue.jsx'
 import Register from './pages/Register.jsx'
 
 // Who may open what (section 5 of the spec)
@@ -47,7 +48,7 @@ export default function App() {
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/events/:id/queue" element={<RequireRole roles={CUSTOMER}><Placeholder title="Waiting room" step={4} /></RequireRole>} />
+          <Route path="/events/:id/queue" element={<RequireRole roles={CUSTOMER}><Queue /></RequireRole>} />
           <Route path="/events/:id/seats" element={<RequireRole roles={CUSTOMER}><Placeholder title="Seat map" step={5} /></RequireRole>} />
           <Route path="/events/:id/pay" element={<RequireRole roles={CUSTOMER}><Placeholder title="Payment" step={6} /></RequireRole>} />
           <Route path="/bookings" element={<RequireRole roles={CUSTOMER}><Placeholder title="My bookings" step={6} /></RequireRole>} />

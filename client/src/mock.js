@@ -7,6 +7,12 @@ const DB_KEY = 'seatrush-mock-db-2' // delete this key in DevTools to reset the 
 const CHANNEL = 'seatrush-mock-socket'
 const DELAY_MS = 200 // pretend network delay, so loading states are visible
 
+// Settings, named like the real server's environment variables
+const ADMIT_INTERVAL_MS = 1000
+const ADMIT_BATCH = 2 // users admitted each time
+const ADMIT_TTL_SECONDS = 600 // how long an admission lasts
+const SIMULATED_USERS = 12 // put ahead of the first person in an empty queue
+
 // --- Socket messages from the "server" ---
 
 const sender = new BroadcastChannel(CHANNEL)
@@ -32,6 +38,35 @@ function withDb(work) {
     outbox.forEach((message) => sender.postMessage(message)) // tell the windows only after saving
     return result
   })
+}
+
+// --- Background work ---
+
+// Admission: lets the next users of every queue in, and tells the others their position.
+function admit(db) {
+  const now = Date.now()
+  // Every open window runs this, so check that nobody else has just done it
+  if (now - db.lastAdmission < ADMIT_INTERVAL_MS - 100) return
+  for (const [eventId, queue] of Object.entries(db.queues)) {
+    if (queue.length === 0) continue
+    db.lastAdmission = now
+    for (const { userId, simulated } of queue.splice(0, ADMIT_BATCH)) {
+      if (simulated) continue
+      db.admitted[`${eventId}:${userId}`] = now + ADMIT_TTL_SECONDS * 1000
+      emit('queue:admitted', { eventId }, userId)
+    }
+    queue.forEach(({ userId, simulated }, i) => {
+      if (!simulated) emit('queue:position', { eventId, position: i + 1 }, userId)
+    })
+  }
+}
+
+// Starts with the first request, so nothing runs when api.js uses the real server.
+let worker
+function startWorker() {
+  worker ??= setInterval(() => withDb((db) => {
+    admit(db)
+  }), 1000)
 }
 
 // --- Routes ---
@@ -70,6 +105,10 @@ const findEvent = (db, id) => {
   return event
 }
 
+// 1 means next. 0 means not in the queue.
+const positionOf = (queue, userId) => queue.findIndex((entry) => entry.userId === userId) + 1
+const isAdmitted = (db, eventId, userId) => db.admitted[`${eventId}:${userId}`] > Date.now()
+
 // 'METHOD /path' -> function that returns { status, data }.
 const routes = {
   'GET /health': () => ok({ mongo: 'mock', redis: 'mock' }),
@@ -92,6 +131,25 @@ const routes = {
   // --- Events ---
   'GET /events': ({ db }) => ok(db.events.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))),
   'GET /events/:id': ({ db, id }) => ok(findEvent(db, id)),
+
+  // --- Waiting room ---
+  'POST /events/:id/queue': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const event = findEvent(ctx.db, ctx.id)
+    if (isAdmitted(ctx.db, event.id, user.id)) return ok({ position: 0 })
+    const queue = (ctx.db.queues[event.id] ??= [])
+    if (queue.length === 0) {
+      for (let i = 1; i <= SIMULATED_USERS; i++) queue.push({ userId: `simulated${i}`, simulated: true })
+    }
+    // Joining twice keeps the first place, like Redis ZADD NX
+    if (!positionOf(queue, user.id)) queue.push({ userId: user.id })
+    return ok({ position: positionOf(queue, user.id) })
+  },
+  'GET /events/:id/queue': (ctx) => {
+    const user = requireRole(ctx, 'customer')
+    const event = findEvent(ctx.db, ctx.id)
+    return ok({ position: positionOf(ctx.db.queues[event.id] ?? [], user.id), admitted: isAdmitted(ctx.db, event.id, user.id) })
+  },
   // (more routes)
 }
 
@@ -107,6 +165,7 @@ function findRoute(method, path) {
 
 // Same inputs and output as realSend in api.js.
 export async function mockSend(method, path, body, token) {
+  startWorker()
   await new Promise((resolve) => setTimeout(resolve, DELAY_MS))
   if (!navigator.onLine) throw new Error('offline')
   try {
