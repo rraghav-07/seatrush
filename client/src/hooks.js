@@ -14,17 +14,24 @@ export const startPage = (user, state) => (state?.roles?.includes(user.role) ? s
 // With an argument, such as an event id: useLoad(api.getEvent, id)
 // While loading, data and error are both null.
 export function useLoad(load, arg) {
-  const [state, setState] = useState({ data: null, error: null })
+  const [state, setState] = useState({ arg, data: null, error: null })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true // false once the page changes, so a late reply is ignored
     load(arg)
-      .then((data) => current && setState({ data, error: null }))
-      .catch((error) => current && setState({ data: null, error }))
-    return () => { current = false; setState({ data: null, error: null }) }
+      .then((data) => current && setState({ arg, data, error: null }))
+      .catch((error) => current && setState({ arg, data: null, error }))
+    return () => { current = false }
   }, [load, arg, attempt])
 
-  const reload = useCallback(() => setAttempt((n) => n + 1), [])
-  return { ...state, reload }
+  // Keeps the old data on screen until the new data arrives
+  const reload = useCallback(() => {
+    setState((old) => ({ ...old, error: null }))
+    setAttempt((n) => n + 1)
+  }, [])
+
+  // Data for another event is never shown, even for a moment
+  if (state.arg !== arg) return { data: null, error: null, reload }
+  return { data: state.data, error: state.error, reload }
 }

@@ -17,7 +17,7 @@ export default function Pay() {
 
   const map = `/events/${id}/seats`
   if (!state?.seat) return <Navigate to={map} replace />
-  const { seat } = state
+  const { seat, eventTitle } = state
 
   const backToMap = (notice) => navigate(map, { replace: true, state: { notice } })
 
@@ -44,7 +44,7 @@ export default function Pay() {
   const onExpire = () => busy || backToMap(`Your time ran out, so seat ${seat.seatNo} was released. You were not charged.`)
 
   return (
-    <Page narrow title={`Pay for seat ${seat.seatNo}`}>
+    <Page narrow title={`Pay for seat ${seat.seatNo}`} intro={eventTitle}>
       <div className="card stub">
         <div className="p-6"><Countdown expiresAt={seat.holdExpiresAt} onExpire={onExpire} /></div>
         <div className="tear" />

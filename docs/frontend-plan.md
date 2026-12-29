@@ -39,10 +39,10 @@ API additions are listed in `api-changes.md`.
 ## Files in `client/src/`
 
 - **Core:** `main.jsx`, `App.jsx` (routes), `api.js`, `mock.js`, `mockData.js` (demo data), `auth.jsx` (login state and route guard), `hooks.js`, `format.js`, `seatLook.js`, `index.css`
-- **`components/`:** `Nav`, `Page`, `Status` (loading, empty and error), `Icon`, `Field`, `EventCard`, `VenueFigure`, `SeatMap`, `Countdown`
+- **`components/`:** `Nav`, `Page`, `Status` (loading, empty and error), `Icon`, `Field`, `EventCard`, `VenueFigure`, `SeatMap`, `Countdown`, `Table`
 - **`pages/`:** `Home`, `Events`, `EventDetail`, `Login`, `Register`, `Queue`, `Seats`, `Pay`, `Ticket`, `MyBookings`, `CreateEvent`, `MyEvents`, `Analytics`, `Audit`, `Users`, `NotFound`
 
-Files are added in the step that needs them.
+Files are added in the step that needs them. Each one is explained in `frontend-files.md`.
 
 ## Steps
 

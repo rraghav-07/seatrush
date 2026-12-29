@@ -1,5 +1,5 @@
 // The page frame (nav, content, footer) and the URL -> page table.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import * as api from './api.js'
 import { RequireRole } from './auth.jsx'
@@ -38,15 +38,22 @@ function ServerStatus() {
 }
 
 export default function App() {
-  // A new page starts at the top, like a normal page load.
+  // A new page starts at the top, with keyboard focus on its content, like a
+  // normal page load. The first page needs no help: the browser does it.
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const lastPath = useRef(pathname)
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    window.scrollTo(0, 0)
+    document.getElementById('main').focus({ preventScroll: true })
+  }, [pathname])
 
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="btn btn-main absolute left-2 top-2 z-20 -translate-y-20 focus:translate-y-0">Skip to content</a>
       <Nav />
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />

@@ -5,10 +5,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import * as api from '../api.js'
 import Page from '../components/Page.jsx'
 import { ErrorBox, Loading } from '../components/Status.jsx'
+import { useLoad } from '../hooks.js'
 
 export default function Queue() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { data: event } = useLoad(api.getEvent, id) // only for its title
   const [position, setPosition] = useState(null)
   const [start, setStart] = useState(1) // the first position we saw, for the progress bar
   const [error, setError] = useState(null)
@@ -47,7 +49,7 @@ export default function Queue() {
       {position && (
         <div className="card mt-4 p-6 text-center">
           <p role="status">
-            <span className="block text-lg">Your position</span>
+            <span className="block text-lg">Your position{event && ` for ${event.title}`}</span>
             {/* A new key makes React replace the number, which restarts its animation */}
             <span key={position} data-position className="animate-step block font-display text-9xl leading-tight font-bold">{position}</span>
             <span className="block text-muted">{position === 1 ? 'You are next.' : `${position - 1} ahead of you.`}</span>

@@ -1,0 +1,82 @@
+# Frontend files explained
+
+All paths are inside `client/`. The visual rules are in `style.md` and the API additions in `api-changes.md`.
+
+## How a request travels
+
+1. A page calls a function from `src/api.js`, such as `holdSeat(id)`.
+2. `api.js` adds the login token and sends it to the mock (`mock.js`) or, later, the real server.
+3. The reply comes back as data, or as an `ApiError` with a `code` such as `SEAT_UNAVAILABLE`.
+4. Live changes come the other way, through the object `connectSocket()` returns.
+
+## Core (`src/`)
+
+| File | What it does | Worth knowing |
+|---|---|---|
+| `main.jsx` | Starts React, the router and the login state | |
+| `App.jsx` | Nav, footer, and the table of URLs and pages | Also scrolls to the top and moves keyboard focus when the page changes |
+| `api.js` | One function per endpoint, the token, errors, and the `USE_MOCK` switch | The only file that changes for the real server |
+| `mock.js` | A fake server in the browser: routes, the expiry sweeper, queue admission and fake Socket.IO | `withDb` runs all work inside one lock, which does the job of MongoDB's atomic update |
+| `mockData.js` | Demo users, events and seats | `makeSeats` creates one seat record per seat, like the real design |
+| `auth.jsx` | `AuthProvider` keeps the logged-in user; `RequireRole` guards pages | Guards are for clear screens. The server must check roles too |
+| `hooks.js` | `useAuth`, `useLoad` (load data for a page), `startPage` (where to go after login) | `useLoad` ignores replies that arrive after the page changed |
+| `format.js` | Formats rupees and dates | |
+| `seatLook.js` | Colour, icon and label of each seat status | Used by the seat map, legend and analytics |
+| `index.css` | Fonts, every colour, and shared styles (buttons, cards, ticket stub, table) | Colours are defined only here |
+
+## Components (`src/components/`)
+
+| File | What it does |
+|---|---|
+| `Nav.jsx` | Top bar. Links depend on the role |
+| `Page.jsx` | Heading, intro, width and browser tab title of a page |
+| `Status.jsx` | `Loading`, `Empty` and `ErrorBox` |
+| `Icon.jsx` | The four line icons: clock, cross, tick, alert |
+| `Field.jsx` | A labelled input with a hint and an error |
+| `Table.jsx` | A table whose rows become blocks on a phone |
+| `EventCard.jsx` | An event as a ticket stub |
+| `VenueFigure.jsx` | The interactive drawing on the home page. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
+| `SeatMap.jsx` | The seat grid and legend. `memo` means a live update redraws only the seat that changed |
+| `Countdown.jsx` | The hold timer ring. It calculates from the clock, so a sleeping tab catches up |
+
+## Pages (`src/pages/`)
+
+| File | URL | What it does |
+|---|---|---|
+| `Home.jsx` | `/` | What SeatRush does, upcoming events, questions |
+| `Events.jsx` | `/events` | Event list |
+| `EventDetail.jsx` | `/events/:id` | Date, venue, prices, "Join the queue" |
+| `Login.jsx`, `Register.jsx` | `/login`, `/register` | Accounts. After login you return to the page you wanted |
+| `Queue.jsx` | `/events/:id/queue` | Joins the queue, shows the live position, opens the seat map when admitted |
+| `Seats.jsx` | `/events/:id/seats` | Loads seats, applies `seat:update`, holds and releases |
+| `Pay.jsx` | `/events/:id/pay` | Mock payment, with the idempotency key |
+| `Ticket.jsx` | `/bookings/:id` | One booking as a ticket |
+| `MyBookings.jsx` | `/bookings` | The customer's bookings |
+| `MyEvents.jsx` | `/organiser` | An organiser's own events, or all for an admin |
+| `CreateEvent.jsx` | `/organiser/new` | New event with seat categories |
+| `Analytics.jsx` | `/organiser/events/:id` | Real counts and the value of booked seats |
+| `Audit.jsx`, `Users.jsx` | `/admin/audit`, `/admin/users` | Admin lists |
+| `NotFound.jsx` | anything else | Unknown address |
+
+## Other files
+
+| File | What it does |
+|---|---|
+| `index.html` | The one HTML page React fills in |
+| `vite.config.js` | Turns on React and Tailwind, and fixes the port at 5173 |
+| `.oxlintrc.json` | Lint rules |
+| `package.json`, `package-lock.json` | Packages and their exact versions |
+| `public/favicon.svg` | Tab icon |
+| `public/fonts/` | Antonio and Hanken Grotesk, with their licences. The `-ext` files hold extra characters such as ₹ |
+
+## Questions a reviewer may ask
+
+**How do you stop double booking?** In the mock, `withDb` in `mock.js` holds one browser lock while it reads, checks and writes. The real server will use one conditional `findOneAndUpdate`, which MongoDB applies atomically. The mock proves the screens work, not the database design.
+
+**Why not `localStorage` for the mock data?** The first version used it. In a test where two windows tried to hold the same seat at once, both won 2 of 8 times, because another window can briefly see old `localStorage` data even inside the lock. IndexedDB does not have that problem.
+
+**How does the page know a seat is mine?** `seat:update` never says who holds a seat. `Seats.jsx` sets `mine` from the hold response, and clears it when the seat is no longer held or when the user's own countdown ends.
+
+**What if an update arrives while the seat list is loading?** `Seats.jsx` keeps those updates in `missed` and applies them on top of the list.
+
+**What if the connection drops during payment?** The page keeps the same idempotency key for the retry, so the server returns the first booking instead of making a second.

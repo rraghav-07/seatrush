@@ -88,7 +88,7 @@ export default function VenueFigure() {
     })
     watcher.observe(figure.current)
     return () => { watcher.disconnect(); timers.current.forEach(clearTimeout) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- play once, not after every change
   }, [])
 
   const seat = SEATS.find((s) => s.id === (active ?? shown))

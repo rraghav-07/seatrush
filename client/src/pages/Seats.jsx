@@ -6,7 +6,8 @@ import Countdown from '../components/Countdown.jsx'
 import Page from '../components/Page.jsx'
 import SeatMap, { Legend } from '../components/SeatMap.jsx'
 import { ErrorBox, Loading } from '../components/Status.jsx'
-import { money } from '../format.js'
+import { money, when } from '../format.js'
+import { useLoad } from '../hooks.js'
 import { lookOf } from '../seatLook.js'
 
 // Applies one seat:update message. The message never says whose seat it is, so
@@ -15,10 +16,14 @@ function applyUpdate(seats, { seatNo, status }) {
   return seats.map((seat) => (seat.seatNo === seatNo ? { ...seat, status, mine: seat.mine && status === 'held' } : seat))
 }
 
+// Moves keyboard focus once React has drawn the new screen.
+const focusSoon = (selector) => setTimeout(() => document.querySelector(selector)?.focus({ preventScroll: true }), 50)
+
 export default function Seats() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const { data: event } = useLoad(api.getEvent, id) // only for its title and date
   const [seats, setSeats] = useState(null)
   const [selected, setSelected] = useState(null) // seat numbers
   const [hovered, setHovered] = useState(null)
@@ -72,6 +77,7 @@ export default function Seats() {
       const { seatNo, holdExpiresAt } = await api.holdSeat(seat.id)
       // Only this response tells us the seat is ours
       setSeats((all) => all.map((s) => (s.seatNo === seatNo ? { ...s, status: 'held', mine: true, holdExpiresAt } : s)))
+      focusSoon('[data-hold] a') // the button that was pressed is gone
     } catch (err) {
       if (err.code === 'SEAT_UNAVAILABLE') setNotice(`Seat ${seat.seatNo} was just taken by someone else. Pick another one.`)
       else showError(err)
@@ -87,6 +93,7 @@ export default function Seats() {
     try {
       await api.releaseSeat(seat.id)
       setSeats((all) => applyUpdate(all, { seatNo: seat.seatNo, status: 'available' }))
+      focusSoon(`[data-seat="${seat.seatNo}"]`)
     } catch (err) {
       showError(err)
       if (err.code !== 'NETWORK') load()
@@ -105,9 +112,9 @@ export default function Seats() {
   const shown = seats?.find((seat) => seat.seatNo === (hovered ?? selected))
 
   return (
-    <Page title="Pick your seat">
+    <Page title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
       {!online && <ErrorBox error={{ message: 'Connection lost. The map may be out of date until we reconnect.' }} />}
-      {notice && <div className="mb-4"><ErrorBox error={{ message: notice }} onRetry={seats ? undefined : () => { setNotice(null); load() }} /></div>}
+      {!seats && notice && <ErrorBox error={{ message: notice }} onRetry={() => { setNotice(null); load() }} />}
       {!seats && !notice && <Loading label="Loading seats" />}
       {seats && (
         <div className="grid items-start gap-6 md:grid-cols-[1fr_300px]">
@@ -116,8 +123,10 @@ export default function Seats() {
             <SeatMap seats={seats} selected={selected} onSelect={setSelected} onHover={setHovered} />
           </div>
 
-          <aside aria-label="Your choice" className="card sticky bottom-2 p-5 md:top-4 md:bottom-auto">
-            {mine && <HoldPanel eventId={id} seat={mine} busy={busy} onRelease={() => release(mine)} onExpire={() => expire(mine)} />}
+          <aside aria-label="Your choice" className="card sticky bottom-2 overflow-hidden p-5 md:top-4 md:bottom-auto">
+            {/* Here, not at the top of the page, so it is in view on a phone too */}
+            {notice && <div className="mb-4"><ErrorBox error={{ message: notice }} /></div>}
+            {mine && <HoldPanel eventId={id} eventTitle={event?.title} seat={mine} busy={busy} onRelease={() => release(mine)} onExpire={() => expire(mine)} />}
             {!mine && !shown && <p className="text-lg">Pick a green seat to see its price and hold it.</p>}
             {shown && !shown.mine && <SeatInfo seat={shown} small={Boolean(mine)} />}
             {!mine && shown?.status === 'available' && (
@@ -141,21 +150,23 @@ export default function Seats() {
 function SeatInfo({ seat, small }) {
   return (
     <p data-info className={small ? 'mt-4 border-t border-line pt-3' : ''}>
-      <strong className={`font-display ${small ? 'text-xl' : 'text-4xl'}`}>{seat.seatNo}</strong>
-      <span className="ml-3">{seat.category}, {money(seat.price)}</span>
+      <strong className={`font-display ${small ? 'text-xl' : 'text-4xl'}`}>{seat.seatNo}</strong>{' '}
+      <span className="ml-2">{seat.category}, {money(seat.price)}</span>
       <span className="block text-muted">{lookOf(seat).label}</span>
     </p>
   )
 }
 
-function HoldPanel({ eventId, seat, busy, onRelease, onExpire }) {
+function HoldPanel({ eventId, eventTitle, seat, busy, onRelease, onExpire }) {
   return (
     <div data-hold>
-      <p><strong className="font-display text-4xl">{seat.seatNo}</strong> <span className="ml-2">is held for you</span></p>
-      <div className="my-3"><Countdown key={seat.holdExpiresAt} expiresAt={seat.holdExpiresAt} onExpire={onExpire} /></div>
+      <Countdown key={seat.holdExpiresAt} expiresAt={seat.holdExpiresAt} onExpire={onExpire}>
+        <p><strong className="font-display text-3xl">{seat.seatNo}</strong> is held for you</p>
+      </Countdown>
+      <div className="tear -mx-5 my-4" />
       <div className="flex gap-2 md:flex-col">
         {/* The payment page gets the seat this way, so it needs no request of its own */}
-        <Link to={`/events/${eventId}/pay`} state={{ seat }} className="btn btn-main flex-1">Pay {money(seat.price)}</Link>
+        <Link to={`/events/${eventId}/pay`} state={{ seat, eventTitle }} className="btn btn-main flex-1">Pay {money(seat.price)}</Link>
         <button type="button" className="btn btn-plain" disabled={busy} onClick={onRelease}>Release seat</button>
       </div>
     </div>

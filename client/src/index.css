@@ -44,6 +44,8 @@
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-synthesis: none; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
   p { text-wrap: pretty; }
+  ::selection { background: var(--color-ink); color: var(--color-paper); }
+  input { caret-color: var(--color-accent); }
   button, summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
 }
@@ -52,7 +54,7 @@
   /* On the dark hero, links and focus rings use the lighter magenta. */
   .on-stage { --color-link: var(--color-accent-light); background: var(--color-stage); color: var(--color-paper); }
 
-  .link { color: var(--color-link); text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+  .link { display: inline-block; padding-block: 4px; color: var(--color-link); text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
   .link:hover { text-decoration-thickness: 2px; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; transition: background-color 150ms, transform 150ms; }

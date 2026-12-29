@@ -21,11 +21,14 @@ export default function MyBookings() {
       <ul className="grid gap-4 md:grid-cols-2">
         {bookings?.map(({ id, event, seat }) => (
           <li key={id}>
-            <Link to={`/bookings/${id}`} className="card flex items-center gap-5 p-5 transition-colors hover:border-control">
-              <strong className="w-16 font-display text-4xl">{seat.seatNo}</strong>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-semibold">{event.title}</span>
+            <Link to={`/bookings/${id}`} className="card stub block transition-colors hover:border-control">
+              <span className="block p-5">
+                <span className="block font-display text-2xl font-bold">{event.title}</span>
                 <span className="block text-muted">{when(event.startsAt)}</span>
+              </span>
+              <span className="tear block" />
+              <span className="flex items-center justify-between px-5 py-3">
+                <span>Seat <strong className="ml-1 font-display text-3xl">{seat.seatNo}</strong></span>
                 <span className="font-semibold text-accent">View ticket</span>
               </span>
             </Link>

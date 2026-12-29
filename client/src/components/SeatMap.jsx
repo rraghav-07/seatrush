@@ -48,7 +48,7 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
 
   return (
     <div className="overflow-x-auto p-1">
-      <div role="group" aria-label="Seats. Use the arrow keys to move." className="mx-auto w-fit min-w-full sm:min-w-0"
+      <div role="group" aria-label="Seats. Use the arrow keys to move." className="w-fit min-w-full sm:min-w-0"
         onKeyDown={moveFocus}
         onClick={(e) => seatFrom(e) && onSelect(seatFrom(e))}
         onFocus={(e) => seatFrom(e) && onSelect(seatFrom(e))}
@@ -62,7 +62,7 @@ export default function SeatMap({ seats, selected, onSelect, onHover }) {
           return (
             <div key={name}>
               {newCategory && <p className="mt-4 mb-2"><strong>{category}</strong> {money(price)}</p>}
-              <div className="mb-1.5 grid items-center gap-1.5" style={{ gridTemplateColumns: `1rem repeat(${columns}, minmax(26px, 44px))` }}>
+              <div className="mb-1.5 grid items-center gap-1.5" style={{ gridTemplateColumns: `1rem repeat(${columns}, minmax(26px, 48px))` }}>
                 <span className="font-display text-muted" aria-hidden="true">{name}</span>
                 {row.map((seat) => <Seat key={seat.id} seat={seat} selected={seat.seatNo === selected} tabbable={seat.seatNo === tabStop} />)}
               </div>
@@ -78,7 +78,7 @@ export function Legend() {
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-2">
       {Object.values(LOOK).map(({ label, colours, icon }) => (
-        <li key={label} className="flex items-center gap-2">
+        <li key={label} className="flex items-center gap-3">
           <span className={`grid size-6 place-items-center rounded font-display text-sm font-bold ${colours}`} aria-hidden="true">
             {icon ? <Icon name={icon} className="size-4" /> : 1}
           </span>

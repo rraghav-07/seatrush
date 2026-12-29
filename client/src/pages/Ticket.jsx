@@ -37,7 +37,10 @@ export default function Ticket() {
           <p><span className="block text-muted">Seat</span><strong className="font-display text-7xl leading-none">{seat.seatNo}</strong></p>
           <p className="text-right"><span className="block text-muted">{seat.category}</span><strong className="text-xl">{money(seat.price)}</strong></p>
         </div>
-        <p className="border-t border-line px-6 py-3 text-sm break-all text-muted">Booking {booking.id}, made {when(booking.createdAt)}</p>
+        <div className="border-t border-line px-6 py-3 text-sm text-muted">
+          <p>Booked {when(booking.createdAt)}</p>
+          <p className="break-all">Booking number {booking.id}</p>
+        </div>
       </article>
       <Link to="/bookings" className="link mt-6 inline-block">See all my bookings</Link>
     </Page>
