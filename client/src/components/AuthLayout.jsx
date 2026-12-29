@@ -2,6 +2,7 @@
 // lit panel with the seat figure on the right. On a phone the form comes first.
 // It stays in place when you switch between the two, so only the form changes.
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import StagePanel from './StagePanel.jsx'
 import VenueFigure from './VenueFigure.jsx'
 
 const TEXT = {
@@ -37,17 +38,13 @@ export default function AuthLayout() {
         <p className="mt-8 text-muted">Just looking? <Link to="/events" className="link">Browse events</Link></p>
       </div>
 
-      <section aria-label="Try it: pick a seat" className="on-stage house-light relative grid grid-cols-1 content-center justify-items-center gap-6 overflow-hidden rounded-4xl px-5 py-10 md:rounded-[3rem]">
-        {/* quiet curves, like rows of seats around a stage */}
-        <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMin slice" className="absolute inset-0 size-full" fill="none" stroke="var(--color-paper)" opacity="0.09" aria-hidden="true">
-          {[90, 140, 190, 240, 290, 340, 390].map((r) => <circle key={r} cx="200" cy="-10" r={r} />)}
-        </svg>
-        <div className="relative text-center">
+      <StagePanel aria-label="Try it: pick a seat" className="grid grid-cols-1 content-center justify-items-center gap-6 px-5 py-10">
+        <div className="text-center">
           <Link to="/" aria-label="SeatRush, back to the start page" className="inline-block rounded-2xl px-3 font-display text-7xl leading-tight font-bold lg:text-8xl">SeatRush</Link>
           <p className="mt-1 text-lg">Tap a seat and watch it find its person.</p>
         </div>
-        <div className="relative w-full max-w-72 md:max-w-lg"><VenueFigure /></div>
-      </section>
+        <div className="w-full max-w-72 md:max-w-lg"><VenueFigure /></div>
+      </StagePanel>
     </div>
   )
 }

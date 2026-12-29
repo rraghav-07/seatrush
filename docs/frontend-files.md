@@ -31,7 +31,9 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `Nav.jsx` | Top bar. Links depend on the role |
 | `SlimBar.jsx` | The slim dark bar on the landing page, instead of `Nav` |
 | `AuthLayout.jsx` | The page around login and sign-up: the switch and form on one side, SeatRush and `VenueFigure` in a rounded panel on the other. It stays in place when you switch, so only the form changes |
-| `Page.jsx` | Heading, intro, width and browser tab title of a page |
+| `StagePanel.jsx` | The dark, rounded, softly lit panel on login, home and the list pages |
+| `DateTile.jsx` | An event's day and month in a soft square |
+| `Page.jsx` | Heading, intro, width and browser tab title of a page. `wide` gives the soft, full-width style |
 | `Status.jsx` | `Loading`, `Empty` and `ErrorBox` |
 | `Icon.jsx` | The line icons: clock, cross, tick, down arrow, alert |
 | `Field.jsx` | A labelled input with a hint and an error |

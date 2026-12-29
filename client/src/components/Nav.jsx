@@ -9,9 +9,9 @@ const LINKS = {
   admin: [['/organiser', 'All events'], ['/admin/audit', 'Audit log'], ['/admin/users', 'Users']],
 }
 
-// NavLink tells us if its URL is the current page, so we can underline it.
+// NavLink tells us if its URL is the current page, which gets a filled pill.
 const linkClass = ({ isActive }) =>
-  `py-2 font-semibold decoration-2 underline-offset-8 hover:underline ${isActive ? 'underline' : ''}`
+  `rounded-full px-3 py-2 font-semibold transition-colors sm:px-4 ${isActive ? 'bg-ink text-paper' : 'hover:bg-line'}`
 
 export default function Nav() {
   const { user, logout } = useAuth()
@@ -24,14 +24,17 @@ export default function Nav() {
   }
 
   return (
-    <header className="border-b border-line bg-card">
-      <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 px-4 py-2">
-        <Link to={user ? '/home' : '/'} className="mr-auto py-2 font-display text-2xl font-bold">SeatRush</Link>
-        {links.map(([to, label]) => <NavLink key={to} to={to} className={linkClass}>{label}</NavLink>)}
+    <header>
+      <nav aria-label="Main" className="wrap flex flex-wrap items-center gap-x-1 gap-y-1 py-3">
+        <Link to={user ? '/home' : '/'} className="mr-auto px-3 py-1 font-display text-3xl font-bold">SeatRush</Link>
+        {/* On a phone the links get their own row, under the name and "Log out" */}
+        <div className="flex flex-wrap gap-1 max-sm:order-last max-sm:w-full">
+          {links.map(([to, label]) => <NavLink key={to} to={to} className={linkClass}>{label}</NavLink>)}
+        </div>
         {user && (
           <>
-            <span className="py-2 text-muted" data-user>{user.name}</span>
-            <button type="button" className="py-2 font-semibold underline-offset-8 hover:underline" onClick={leave}>Log out</button>
+            <span className="px-3 py-2 text-muted max-sm:hidden" data-user>{user.name}</span>
+            <button type="button" className="rounded-full px-3 py-2 font-semibold transition-colors hover:bg-line sm:px-4" onClick={leave}>Log out</button>
           </>
         )}
       </nav>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import * as api from '../api.js'
 import EventCard from '../components/EventCard.jsx'
 import Icon from '../components/Icon.jsx'
+import StagePanel from '../components/StagePanel.jsx'
 import { ErrorBox, Loading } from '../components/Status.jsx'
 import VenueFigure from '../components/VenueFigure.jsx'
 import { useLoad } from '../hooks.js'
@@ -31,34 +32,32 @@ export default function Home() {
   const { data: events, error, reload } = useLoad(api.getEvents)
 
   return (
-    <>
+    <div className="soft wrap pt-2 pb-16">
       <title>SeatRush | One seat, one buyer</title>
 
-      <section className="on-stage">
-        <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 md:grid-cols-[5fr_6fr] md:py-16">
-          <div>
-            <h1 className="text-5xl lg:text-6xl">One seat, one buyer, even in a rush.</h1>
-            <p className="mt-5 max-w-md text-lg">Hold a seat for five minutes and pay, knowing nobody else can take it.</p>
-            <Link to="/events" className="btn btn-main mt-7">See events</Link>
-          </div>
-          <VenueFigure />
+      <StagePanel className="grid items-center gap-8 px-6 py-10 md:grid-cols-[5fr_6fr] md:px-12 md:py-14 xl:px-20">
+        <div>
+          <h1 className="text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl">One seat, one buyer, even in a rush.</h1>
+          <p className="mt-5 max-w-md text-lg xl:text-xl">Hold a seat for five minutes and pay, knowing nobody else can take it.</p>
+          <Link to="/events" className="btn btn-main mt-7">See events</Link>
         </div>
-      </section>
+        <div className="mx-auto w-full max-w-2xl"><VenueFigure /></div>
+      </StagePanel>
 
-      <section className="mx-auto max-w-5xl px-4 pt-16">
+      <section className="pt-16 sm:px-3">
         <h2 className="text-4xl">Next on sale</h2>
         <div className="mt-8">
           {error && <ErrorBox error={error} onRetry={reload} />}
           {!events && !error && <Loading label="Loading events" />}
-          <ul className="grid gap-5 md:grid-cols-3">
+          <ul className="tiles">
             {events?.slice(0, 3).map((event) => <EventCard key={event.id} event={event} />)}
           </ul>
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-16">
+      <section className="py-16 sm:px-3">
         <h2 className="text-4xl">From the queue to your ticket</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+        <ol className="mt-8 grid gap-8 md:grid-cols-3 xl:gap-16">
           {STEPS.map(([title, text], i) => (
             <li key={title} className="grid grid-cols-[auto_1fr] gap-x-4">
               <span className="font-display text-6xl leading-none font-bold" aria-hidden="true">{i + 1}</span>
@@ -71,8 +70,8 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="border-y border-line bg-card">
-        <div className="mx-auto grid max-w-5xl gap-10 px-4 py-16 md:grid-cols-2">
+      <section className="card px-6 py-12 md:px-12 md:py-16 xl:px-20">
+        <div className="grid items-center gap-10 md:grid-cols-2">
           <div>
             <h2 className="text-4xl">The seat map changes while you look at it</h2>
             <p className="mt-4 max-w-md text-lg text-muted">When anyone holds, books or releases a seat, every open map shows it. There is no need to refresh.</p>
@@ -80,7 +79,7 @@ export default function Home() {
           <dl className="grid gap-5">
             {STATUSES.map(([name, text, colours, icon]) => (
               <div key={name} className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-                <span className={`row-span-2 grid size-12 place-items-center rounded font-display text-lg font-bold ${colours}`} aria-hidden="true">
+                <span className={`row-span-2 grid size-14 place-items-center rounded-2xl font-display text-lg font-bold ${colours}`} aria-hidden="true">
                   {icon ? <Icon name={icon} /> : 'A5'}
                 </span>
                 <dt className="font-semibold">{name}</dt>
@@ -91,18 +90,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-5xl gap-8 px-4 py-16 md:grid-cols-[1fr_2fr]">
+      <section className="grid gap-8 pt-16 sm:px-3 md:grid-cols-[1fr_2fr]">
         <h2 className="text-4xl">Before you join the queue</h2>
-        <div>
+        <div className="grid justify-items-start gap-3">
           {QUESTIONS.map(([question, answer]) => (
-            <details key={question} className="border-b border-line">
+            <details key={question} className="card w-full px-6">
               <summary className="py-4 text-lg font-semibold">{question}</summary>
-              <p className="max-w-xl pb-5 text-muted">{answer}</p>
+              <p className="max-w-3xl pb-5 text-muted">{answer}</p>
             </details>
           ))}
-          <Link to="/events" className="btn btn-main mt-8">See events</Link>
+          <Link to="/events" className="btn btn-main mt-4">See events</Link>
         </div>
       </section>
-    </>
+    </div>
   )
 }

@@ -46,7 +46,7 @@
 }
 
 @layer base {
-  :root { --corner: 8px; } /* corners of buttons and inputs */
+  :root { --corner: 8px; --card-corner: 8px; } /* corners of buttons and inputs, and of cards */
   html, body { overflow-x: clip; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-synthesis: none; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
@@ -63,8 +63,14 @@
 
   .input { min-height: 48px; padding-inline: 12px; border-radius: var(--corner); }
 
-  /* Login and sign-up: rounder and roomier than the rest of the app */
-  .soft { --corner: 28px; }
+  /* As wide as the screen allows, with side space that grows with it */
+  .wrap { width: 100%; max-width: 2000px; margin-inline: auto; padding-inline: clamp(12px, 3vw, 56px); }
+  /* Cards side by side: as many columns as fit, stretched to fill the row */
+  .tiles { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .tiles > li:only-child { max-width: 44rem; }
+
+  /* The soft style of login, sign-up, home and the list pages: rounder and roomier */
+  .soft { --corner: 28px; --card-corner: 32px; }
   .soft .input { min-height: 56px; padding-inline: 22px; }
   .soft form .btn { min-height: 56px; font-size: 18px; }
   /* A warm light from above, on a dark area */
@@ -81,7 +87,7 @@
   .btn-plain { border-color: var(--color-control); }
   .btn-plain:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
 
-  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 8px; }
+  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--card-corner); }
 
   .table { width: 100%; text-align: left; }
   .table th { padding: 8px 16px 8px 0; border-bottom: 2px solid var(--color-ink); }
