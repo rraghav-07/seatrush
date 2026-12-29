@@ -23,6 +23,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `format.js` | Formats rupees and dates | |
 | `seatLook.js` | Colour, icon and label of each seat status | Used by the seat map, legend and analytics |
 | `index.css` | Fonts, every colour, and shared styles (buttons, cards, ticket stub, table) | Colours are defined only here |
+| `photos.js` | Picks an event's photo, and makes an uploaded one small enough to save | An upload is saved as text inside the event |
 
 ## Components (`src/components/`)
 
@@ -38,7 +39,8 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `Icon.jsx` | The line icons: clock, cross, tick, down arrow, alert |
 | `Field.jsx` | A labelled input with a hint and an error |
 | `Table.jsx` | A table whose rows become blocks on a phone |
-| `Poster.jsx` | The picture on top of a ticket, with date and title. Picks one of five photos by words in the title |
+| `Poster.jsx` | The photo on top of a ticket, with date, type and title |
+| `EventType.jsx` | The kind of event, such as "Movie", as a small label |
 | `EventCard.jsx` | An event as a ticket: picture on top, details on the stub |
 | `VenueFigure.jsx` | The interactive drawing on the home, login and sign-up pages. `spot` turns 3D points into 2D ones, and `box` draws one solid from its corners |
 | `SeatMap.jsx` | The seat grid and legend. `memo` means a live update redraws only the seat that changed. `blockSizes` decides where the walking aisles go; they are display only |

@@ -20,7 +20,7 @@ export default function EventDetail() {
   if (!event) return <Page title="Event">{error ? <ErrorBox error={error} onRetry={reload} /> : <Loading label="Loading event" />}</Page>
 
   return (
-    <Page title={event.title} intro={`${when(event.startsAt)} at ${event.venue}`}>
+    <Page event={event} title={event.title} intro={`${when(event.startsAt)} at ${event.venue}`}>
       <div className="grid items-start gap-8 lg:grid-cols-[2fr_1fr]">
         <section>
           <h2 className="text-3xl">Prices</h2>

@@ -23,7 +23,7 @@ export default function MyBookings() {
         {bookings?.map(({ id, event, seat }) => (
           <li key={id}>
             <Link to={`/bookings/${id}`} className="card stub block transition-colors hover:border-control">
-              <Poster title={event.title} date={event.startsAt} />
+              <Poster event={event} />
               <span className="tear block" />
               <span className="block px-6 pt-5">
                 <span className="block text-lg font-semibold">{when(event.startsAt)}</span>

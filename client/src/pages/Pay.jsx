@@ -6,11 +6,13 @@ import Countdown from '../components/Countdown.jsx'
 import Page from '../components/Page.jsx'
 import { ErrorBox } from '../components/Status.jsx'
 import { money } from '../format.js'
+import { useLoad } from '../hooks.js'
 
 export default function Pay() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { state } = useLocation() // the seat map passes the held seat; a refresh keeps it
+  const { data: event } = useLoad(api.getEvent, id) // only for its type and photo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const key = useRef(null) // idempotency key of the current payment attempt
@@ -44,7 +46,7 @@ export default function Pay() {
   const onExpire = () => busy || backToMap(`Your time ran out, so seat ${seat.seatNo} was released. You were not charged.`)
 
   return (
-    <Page small title={`Pay for seat ${seat.seatNo}`} intro={eventTitle}
+    <Page small event={event} title={`Pay for seat ${seat.seatNo}`} intro={eventTitle}
       action={<Link to={map} className="btn btn-plain">Back to the seat map</Link>}>
       <div className="card stub md:grid md:grid-cols-[1fr_auto_1fr]">
         <div className="grid gap-8 p-6 sm:p-10">

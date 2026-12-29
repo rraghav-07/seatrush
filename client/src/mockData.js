@@ -19,6 +19,8 @@ export function makeSeats(event) {
   return seats
 }
 
+export const DEMO_TYPES = { e1: 'Concert', e2: 'Stand-up', e3: 'Tech talk' }
+
 export function seed() {
   const daysAhead = (days) => new Date(Date.now() + days * 86400000).toISOString()
   const createdAt = new Date().toISOString()
@@ -27,7 +29,7 @@ export function seed() {
     ({ id, name, role, email: `${id}@example.com`, password: 'demo1234', createdAt })
   const events = [
     {
-      id: 'e1', title: 'Demo Rock Night', venue: 'Demo Arena', startsAt: daysAhead(14),
+      id: 'e1', type: DEMO_TYPES.e1, photo: null, title: 'Demo Rock Night', venue: 'Demo Arena', startsAt: daysAhead(14),
       organiserId: 'organiser1',
       layout: { rows: 6, seatsPerRow: 10, categories: [
         { name: 'Gold', price: 1500, rows: ['A', 'B'] },
@@ -35,14 +37,14 @@ export function seed() {
       ] },
     },
     {
-      id: 'e2', title: 'Demo Comedy Evening', venue: 'Demo Theatre', startsAt: daysAhead(21),
+      id: 'e2', type: DEMO_TYPES.e2, photo: null, title: 'Demo Comedy Evening', venue: 'Demo Theatre', startsAt: daysAhead(21),
       organiserId: 'organiser1',
       layout: { rows: 4, seatsPerRow: 8, categories: [
         { name: 'Standard', price: 500, rows: ['A', 'B', 'C', 'D'] },
       ] },
     },
     {
-      id: 'e3', title: 'Demo Tech Talk', venue: 'Demo Hall', startsAt: daysAhead(30),
+      id: 'e3', type: DEMO_TYPES.e3, photo: null, title: 'Demo Tech Talk', venue: 'Demo Hall', startsAt: daysAhead(30),
       organiserId: 'organiser2',
       layout: { rows: 5, seatsPerRow: 6, categories: [
         { name: 'Front', price: 400, rows: ['A'] },

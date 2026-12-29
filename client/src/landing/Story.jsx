@@ -87,7 +87,7 @@ function TicketScene({ seat }) {
       <div ref={ref} aria-hidden="true" className="min-h-96">
         {step > 0 && (
           <div className="card stub animate-reveal mx-auto max-w-sm text-left">
-            <Poster title="Your event" className="aspect-video" />
+            <Poster event={{ title: 'Your event' }} className="aspect-video" />
             <div className="tear" />
             <div className="flex items-end justify-between p-6">
               <p><span className="block text-muted">Sample ticket, seat</span><strong className="font-display text-7xl leading-none">{seat}</strong></p>

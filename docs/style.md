@@ -36,11 +36,12 @@ The look of a printed gig ticket: big condensed type for the few things that mat
 ## Shapes
 
 - **Ticket stub** (notched edge, dashed tear line): event cards, an organiser's events, the hold panel, payment, bookings and the ticket. Nothing else.
-- **Ticket picture** (`Poster`): where a ticket shows an event, a photo is on top with the date and title on it, and the time, venue and price are below the tear line. Only CC0 photos, listed in `image-credits.md`.
+- **Ticket picture** (`Poster`): where a ticket shows an event, a photo is on top with the date and title on it, and the time, venue and price are below the tear line. The event's type is a small label on it. The photo is the organiser's upload or one of our CC0 photos, listed in `image-credits.md`.
+- **Panel photo**: on event details, queue, seat map, payment and sales, the heading panel shows the event's photo, cropped, darkened softly around the text (`.on-photo`).
 - Everything else is a plain white card: thin border, 32 px corners. No cards inside cards.
 - Every page has the same soft style: pill-shaped buttons and inputs, 32 px card corners, and one dark panel with large round corners (`StagePanel`) that holds the heading.
 - All pages and the top bar fill the screen up to 2000 px (`.wrap`). Card lists use `.tiles`: as many columns as fit, stretched to fill the row.
-- No gradients, glows or drop shadows, except the dark fade behind the title on a ticket's picture, a small shadow when an event card lifts and the soft black shadow between the seat map's screen and its "Screen this way" text. The dark panels have one soft light from above. The landing page may also use a spotlight glow, a ring around the target seat and one fade from dark to light.
+- No gradients, glows or drop shadows, except the dark fade behind text on an event's photo, a small shadow when an event card lifts and the soft black shadow between the seat map's screen and its "Screen this way" text. The dark panels have one soft light from above. The landing page may also use a spotlight glow, a ring around the target seat and one fade from dark to light.
 
 ## Behaviour
 

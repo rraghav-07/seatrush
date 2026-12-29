@@ -31,7 +31,7 @@ export default function Ticket() {
       {/* A wide ticket: the event and its picture on the left, the seat on a dark stub to tear off. On a phone the stub is below. */}
       <article className={`card stub md:grid md:grid-cols-[2fr_auto_1fr] ${state?.justBooked ? 'animate-reveal' : ''}`} data-ticket>
         <div className="flex min-w-0 flex-col">
-          <Poster as="h2" title={event.title} date={event.startsAt} className="min-h-72 flex-1 lg:min-h-96" titleClass="text-4xl sm:text-5xl lg:text-7xl" />
+          <Poster as="h2" event={event} className="min-h-72 flex-1 lg:min-h-96" titleClass="text-4xl sm:text-5xl lg:text-7xl" />
           <div className="grid gap-5 p-6 sm:px-10 sm:py-8">
             <div>
               <p className="text-lg font-semibold lg:text-xl">{when(event.startsAt)}</p>

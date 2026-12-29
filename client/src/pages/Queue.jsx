@@ -10,7 +10,7 @@ import { useLoad } from '../hooks.js'
 export default function Queue() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data: event } = useLoad(api.getEvent, id) // only for its title
+  const { data: event } = useLoad(api.getEvent, id) // only for its title, type and photo
   const [position, setPosition] = useState(null)
   const [start, setStart] = useState(1) // the first position we saw, for the progress bar
   const [error, setError] = useState(null)
@@ -43,7 +43,7 @@ export default function Queue() {
   }, [id, navigate, attempt])
 
   return (
-    <Page small title="You're in the queue" intro="Keep this page open. The seat map opens by itself when it is your turn.">
+    <Page small event={event} title="You're in the queue" intro="Keep this page open. The seat map opens by itself when it is your turn.">
       {error && <ErrorBox error={error} onRetry={() => { setError(null); setAttempt((n) => n + 1) }} />}
       {!position && !error && <Loading label="Joining the queue" />}
       {position && (

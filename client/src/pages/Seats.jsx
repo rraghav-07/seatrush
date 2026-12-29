@@ -31,7 +31,7 @@ export default function Seats() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { data: event } = useLoad(api.getEvent, id) // only for its title and date
+  const { data: event } = useLoad(api.getEvent, id) // only for the panel
   const [seats, setSeats] = useState(null)
   const [selected, setSelected] = useState(null) // seat numbers
   const [hovered, setHovered] = useState(null)
@@ -120,7 +120,7 @@ export default function Seats() {
   const shown = seats?.find((seat) => seat.seatNo === (hovered ?? selected))
 
   return (
-    <Page small title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
+    <Page small event={event} title="Pick your seat" intro={event && `${event.title}, ${when(event.startsAt)}`}>
       {!online && <ErrorBox error={{ message: 'Connection lost. The map may be out of date until we reconnect.' }} />}
       {!seats && notice && <ErrorBox error={{ message: notice }} onRetry={() => { setNotice(null); load() }} />}
       {!seats && !notice && <Loading label="Loading seats" />}

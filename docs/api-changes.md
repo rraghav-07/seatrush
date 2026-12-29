@@ -9,6 +9,19 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 | `GET /organiser/events` | organiser, admin | Own events for an organiser, all events for an admin | `UNAUTHENTICATED`, `FORBIDDEN` |
 | `GET /admin/users` | admin | `[{id, name, email, role, createdAt}]`, never `passwordHash` | `UNAUTHENTICATED`, `FORBIDDEN` |
 
+## New event fields: `type` and `photo`
+
+`POST /events` takes two more fields. Every reply with an event returns them too: `GET /events`, `GET /events/:id`, `GET /organiser/events`, and the `event` inside a booking.
+
+| Field | Rule |
+|---|---|
+| `type` | Required, 1 to 30 characters, any words: "Movie", "Stand-up" |
+| `photo` | `null`, one of the app's own photos (`/posters/<name>.webp`), or an uploaded photo as `data:image/jpeg;base64,...` of at most 1,000,000 characters |
+
+- The browser makes an upload smaller (1200 px on its longest side) before sending it. If the organiser uploads nothing, the browser picks a fitting photo at random and sends its path, so the choice is saved.
+- The server must check both fields again and refuse anything else with `VALIDATION`, above all other web addresses.
+- **Backend note.** Express refuses JSON bodies over 100 KB by default, so this route needs `express.json({ limit: '1mb' })`. A photo of this size fits in the event document (the MongoDB limit is 16 MB).
+
 ## Changed responses
 
 **`GET /events/:id/seats`** returns:
@@ -26,7 +39,7 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 
 ```
 { id, status, createdAt,
-  event: { id, title, venue, startsAt },
+  event: { id, title, type, photo, venue, startsAt },
   seat:  { seatNo, category, price } }
 ```
 

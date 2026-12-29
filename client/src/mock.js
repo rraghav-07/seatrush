@@ -1,7 +1,7 @@
 // A fake server that runs in the browser, used until the real backend exists.
 // IndexedDB plays the database and BroadcastChannel plays Socket.IO.
 // Only api.js imports this file.
-import { makeSeats, seed } from './mockData.js'
+import { DEMO_TYPES, makeSeats, seed } from './mockData.js'
 
 const DB_NAME = 'seatrush-mock' // to reset the demo data, delete this in DevTools > Application > IndexedDB
 const CHANNEL = 'seatrush-mock-socket'
@@ -53,6 +53,8 @@ function withDb(work) {
     const store = (await openDb()).transaction('mock', 'readwrite').objectStore('mock')
     const before = await done(store.get('db'))
     const db = before ? JSON.parse(before) : seed()
+    // Demo events saved by an older version have no type yet
+    db.events.forEach((event) => { event.type ??= DEMO_TYPES[event.id] })
     outbox = []
     const result = work(db)
     const after = JSON.stringify(db)
@@ -167,7 +169,7 @@ function bookingView(db, { id, status, createdAt, eventId, seatId }) {
   const seat = findSeat(db, seatId)
   return {
     id, status, createdAt,
-    event: { id: event.id, title: event.title, venue: event.venue, startsAt: event.startsAt },
+    event: { id: event.id, title: event.title, type: event.type, photo: event.photo, venue: event.venue, startsAt: event.startsAt },
     seat: { seatNo: seat.seatNo, category: seat.category, price: seat.price },
   }
 }
@@ -204,13 +206,17 @@ const routes = {
   'GET /events/:id': ({ db, id }) => ok(findEvent(db, id)),
   'POST /events': (ctx) => {
     const user = requireRole(ctx, 'organiser', 'admin')
-    const { title, venue, startsAt, layout } = ctx.body
+    const { title, type, venue, startsAt, layout, photo = null } = ctx.body
     if (!title || !venue || !(Date.parse(startsAt) > Date.now())) throw invalid('Give a title, a venue and a future date.')
+    if (!type || type.length > 30) throw invalid('Give a type of up to 30 characters.')
+    // An upload (a small JPEG as text) or one of our own photos, never any other address
+    const photoOk = photo === null || (photo.length <= 1_000_000 && /^(data:image\/jpeg;base64,[A-Za-z0-9+/=]+|\/posters\/[a-z]+\.webp)$/.test(photo))
+    if (!photoOk) throw invalid('This photo cannot be used. Try another one.')
     const rows = layout.categories.flatMap((c) => c.rows)
     const good = rows.length === layout.rows && new Set(rows).size === rows.length && layout.rows >= 1 && layout.rows <= 26 &&
       layout.seatsPerRow >= 1 && layout.seatsPerRow <= 30 && layout.categories.every((c) => c.name && c.price > 0)
     if (!good) throw invalid('Check the rows, seats and prices.')
-    const event = { id: crypto.randomUUID(), title, venue, startsAt, organiserId: user.id, layout }
+    const event = { id: crypto.randomUUID(), title, type, venue, startsAt, photo, organiserId: user.id, layout }
     ctx.db.events.push(event)
     ctx.db.seats.push(...makeSeats(event))
     return ok(event, 201)

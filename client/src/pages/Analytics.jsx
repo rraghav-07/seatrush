@@ -9,12 +9,12 @@ import { LOOK } from '../seatLook.js'
 
 export default function Analytics() {
   const { id } = useParams()
-  const { data: event } = useLoad(api.getEvent, id) // only for the title and date
+  const { data: event } = useLoad(api.getEvent, id) // only for the panel
   const { data: counts, error, reload } = useLoad(api.getAnalytics, id)
   const total = counts && counts.available + counts.held + counts.booked
 
   return (
-    <Page title={event ? `Sales for ${event.title}` : 'Sales'} intro={event && `${when(event.startsAt)} at ${event.venue}`}
+    <Page event={event} title={event ? `Sales for ${event.title}` : 'Sales'} intro={event && `${when(event.startsAt)} at ${event.venue}`}
       action={counts && <button type="button" className="btn btn-main" onClick={reload}>Refresh the counts</button>}>
       {error && <ErrorBox error={error} onRetry={error.code === 'NETWORK' ? reload : undefined} />}
       {!counts && !error && <Loading label="Loading sales" />}

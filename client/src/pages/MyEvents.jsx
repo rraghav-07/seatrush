@@ -19,7 +19,7 @@ export default function MyEvents() {
       <ul className="tiles">
         {events?.map((event) => (
           <li key={event.id} className="card stub flex flex-col">
-            <Poster as="h2" title={event.title} date={event.startsAt} className="aspect-4/3 flex-1" />
+            <Poster as="h2" event={event} className="aspect-4/3 flex-1" />
             <div className="tear" />
             <div className="grid gap-5 px-6 py-5">
               <div>

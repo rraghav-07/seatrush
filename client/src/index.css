@@ -106,6 +106,13 @@
   .tear::after { right: -11px; }
   /* The title on a ticket's picture: the picture darkens behind it, so it can be read */
   .poster-title { background-image: linear-gradient(to top, color-mix(in srgb, var(--color-stage) 90%, transparent), color-mix(in srgb, var(--color-stage) 75%, transparent) calc(100% - 5rem), transparent); }
+  /* Text and buttons on a panel's photo: the photo darkens softly around them */
+  .on-photo { --shade: color-mix(in srgb, var(--color-stage) 80%, transparent); background: var(--shade); box-shadow: 0 0 44px 44px var(--shade); }
+  .on-stage .btn-plain { background: var(--color-stage); }
+  .on-stage .btn-plain:hover:not(:disabled) { background: color-mix(in srgb, var(--color-paper) 14%, var(--color-stage)); }
+  /* The button inside a file input */
+  .input[type="file"] { padding-block: 7px; padding-inline-start: 8px; }
+  .input::file-selector-button { min-height: 40px; margin-right: 12px; padding-inline: 18px; border: 1px solid var(--color-control); border-radius: var(--corner); background: var(--color-paper); font-weight: 600; cursor: pointer; }
   /* On wide screens this tear line stands up, between two halves side by side */
   @media (min-width: 768px) {
     .tear-side { border-top: 0; border-left: 2px dashed var(--color-line); }

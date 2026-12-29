@@ -1,6 +1,6 @@
 # Image credits
 
-The photos on the tickets are in `client/public/posters`. All five are published under
+Our own event photos, used when an organiser uploads none, are in `client/public/posters`. All five are published under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): free to use, change and share, with no
 credit needed. Each licence was checked on the photo's own page on 29 December 2026. The photos were only
 made smaller and saved as WebP, and `theatre.webp` was cropped.
