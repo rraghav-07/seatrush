@@ -4,7 +4,7 @@ import { io } from 'socket.io-client'
 import { mockRival, mockSend, mockSocket } from './mock.js'
 
 export const USE_MOCK = false
-const BASE_URL = 'http://localhost:4000'
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000'
 
 // --- Login token ---
 // sessionStorage is separate for each window, so two windows can be two users.
