@@ -187,6 +187,7 @@ Status: done. All 115 tests (110 from before, 5 new) passed, and all 14 load tes
 ## Tests
 
 - `npm test` uses Node's test runner, one file at a time.
+- **On GitHub** (`.github/workflows/tests.yml`): the server tests, lint and the build run on every push and pull request, with their own MongoDB and Redis in Docker. Status: set up, first run not checked yet.
 - Connection details come from `server/.env`. The database name and Redis prefix come only from `test/test.env`.
 - Before connecting, tests stop if a connection setting is missing, the database is not exactly `seatrush_test`, or the prefix is not exactly `test:`.
 - Cleanup checks the connected database again, and deletes only Redis keys that start with `test:`.

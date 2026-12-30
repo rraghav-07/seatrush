@@ -1,0 +1,42 @@
+# Runs on GitHub after every push and for every pull request.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read # it may read the code and change nothing
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    env: # local databases and made-up passwords, the same as in loadtest/load.env
+      MONGODB_URI: mongodb://127.0.0.1:27018/?replicaSet=rs-load
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6380"
+      REDIS_USERNAME: default
+      REDIS_PASSWORD: load-only
+      REDIS_TLS: "false"
+      JWT_SECRET: made-up-secret-used-only-on-github
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run load:db # MongoDB 8.0 and Redis in Docker; waits until MongoDB is primary
+      - run: npm test
+
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci # exactly the versions in package-lock.json
+      - run: npm run lint
+      - run: npm run build
