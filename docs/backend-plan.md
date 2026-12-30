@@ -7,7 +7,7 @@ The backend is built in four groups, with approval before each one. It follows `
 | A | M0 to M2: setup, accounts, events and seats, seed script | Done: all 25 tests and the manual checks passed |
 | B | M3 to M6: naive baseline, atomic hold, expiry, booking | Done: all 52 tests passed (25 from group A, 27 new). Comparison in `results/compare-holds.md` |
 | C | M7 and M8: live updates, waiting room, queue demo | Done: all 101 tests, lint, the build and the manual checks passed (52 tests from before, 49 new). Live update times in `results/live-updates.md` |
-| D | M10: analytics, audit log, users. Then switch off the mock | Not started |
+| D | M10: analytics, audit log, users. Then switch off the mock | Done: all 110 tests (101 from before, 9 new), lint, the build and every step of `checklist.md` passed |
 
 Not in these groups: load tests (M11), bot detection (M12) and the README (M13).
 
@@ -107,7 +107,7 @@ Order of checks: CORS, JSON body (1 MB for `/events`, 100 KB elsewhere), token, 
 | `seats` | `{eventId, seatNo}` unique; `{status, holdExpiresAt}`; `{eventId, holdBy}` unique, only for held seats |
 | `bookings` | `{userId, idempotencyKey}` unique; `{userId, createdAt: -1}` |
 | `payments` | |
-| `audit_logs` | `{at: -1}` |
+| `audit_logs` | `{at: -1, _id: -1}`. An older `{at: -1}` may still exist, because the server never drops an index. It does no harm |
 
 There is never a TTL index on `seats`: it would delete the seats.
 
@@ -165,8 +165,11 @@ The braces around the event id are part of the key. They are a Redis hash tag: a
 ## Group D: analytics, admin, and the real site
 
 - Analytics, audit log, organiser's events and users list. An organiser sees only their own events' numbers.
-- Set `USE_MOCK = false` in `client/src/api.js`. The demo login buttons, the "Mock mode" footer and "Simulate losing the race" then disappear, as designed.
-- The student tests the whole site by hand with a click-through checklist.
+- **Sales:** one MongoDB aggregation over the event's seats. `$match` keeps this event's seats, `$group` counts each status and adds up the prices of booked seats, and `$project` removes the empty `_id`.
+- **Audit log:** the newest 500 entries. If two have the same time, the one with the higher id comes first.
+- **Accounts:** organiser and admin accounts are created only by `npm run seed`, on purpose. Sign-up always makes a customer, and no page or route can change a role. Otherwise any visitor could make themselves an admin.
+- `USE_MOCK` is `false` in `client/src/api.js`. The demo login buttons, the "Mock mode" footer and "Simulate losing the race" disappear, as designed.
+- The student tests the whole site by hand with `checklist.md`.
 
 ## Tests
 

@@ -11,6 +11,6 @@ const auditSchema = new mongoose.Schema({
   at: { type: Date, default: Date.now },
 }, { versionKey: false, collection: 'audit_logs' })
 
-auditSchema.index({ at: -1 }) // newest first
+auditSchema.index({ at: -1, _id: -1 }) // newest first, in the same order as the admin page's query
 
 export const AuditLog = mongoose.model('AuditLog', auditSchema)

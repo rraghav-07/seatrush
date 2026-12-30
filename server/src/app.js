@@ -5,10 +5,12 @@ import { config } from './config.js'
 import { pingMongo } from './db.js'
 import { errorHandler, notFound, withTimeout } from './errors.js'
 import { pingRedis } from './redis.js'
+import { adminRoutes } from './routes/admin.js'
 import { authRoutes } from './routes/auth.js'
 import { bookingRoutes } from './routes/bookings.js'
 import { eventRoutes } from './routes/events.js'
 import { naiveRoutes } from './routes/naive.js'
+import { organiserRoutes } from './routes/organiser.js'
 import { queueRoutes } from './routes/queue.js'
 import { seatRoutes } from './routes/seats.js'
 
@@ -35,6 +37,8 @@ export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive 
   app.use('/events', queueRoutes)
   app.use('/seats', seatRoutes)
   app.use('/bookings', bookingRoutes)
+  app.use('/organiser', organiserRoutes)
+  app.use('/admin', adminRoutes)
   if (naive) app.use('/naive', naiveRoutes)
 
   app.use(() => { throw notFound('This address was') })

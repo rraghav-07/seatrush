@@ -5,7 +5,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 ## How a request travels
 
 1. A page calls a function from `src/api.js`, such as `holdSeat(id)`.
-2. `api.js` adds the login token and sends it to the mock (`mock.js`) or, later, the real server.
+2. `api.js` adds the login token and sends it to the real server or, if `USE_MOCK` is `true`, to the mock (`mock.js`).
 3. The reply comes back as data, or as an `ApiError` with a `code` such as `SEAT_UNAVAILABLE`.
 4. Live changes come the other way, through the object `connectSocket()` returns.
 
@@ -15,7 +15,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 |---|---|---|
 | `main.jsx` | Starts React, the router and the login state | |
 | `App.jsx` | Nav, footer, and the table of URLs and pages | Also scrolls to the top and moves keyboard focus when the page changes |
-| `api.js` | One function per endpoint, the token, errors, and the `USE_MOCK` switch | The only file that changes for the real server |
+| `api.js` | One function per endpoint, the token, errors, and the `USE_MOCK` switch | `USE_MOCK` is `false`: the site uses the real server |
 | `mock.js` | A fake server in the browser: routes, the expiry sweeper, queue admission and fake Socket.IO | `withDb` runs all work inside one lock, which does the job of MongoDB's atomic update |
 | `mockData.js` | Demo users, events and seats | `makeSeats` creates one seat record per seat, like the real design |
 | `auth.jsx` | `AuthProvider` keeps the logged-in user; `RequireRole` guards pages | Guards are for clear screens. The server must check roles too |
@@ -79,7 +79,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 
 ## Questions a reviewer may ask
 
-**How do you stop double booking?** In the mock, `withDb` in `mock.js` holds one browser lock while it reads, checks and writes. The real server will use one conditional `findOneAndUpdate`, which MongoDB applies atomically. The mock proves the screens work, not the database design.
+**How do you stop double booking?** The real server uses one conditional `findOneAndUpdate`, which MongoDB applies atomically (`holdSeat` in `server/src/services/holdService.js`). In the mock, `withDb` in `mock.js` holds one browser lock while it reads, checks and writes. The mock proves the screens work, not the database design.
 
 **Why not `localStorage` for the mock data?** The first version used it. In a test where two windows tried to hold the same seat at once, both won 2 of 8 times, because another window can briefly see old `localStorage` data even inside the lock. IndexedDB does not have that problem.
 

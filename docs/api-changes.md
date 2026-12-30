@@ -51,7 +51,9 @@ These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows the
 { id, action, at, userId, userName, seatId, seatNo, eventTitle, bookingId }
 ```
 
-`action` is one of `HELD`, `RELEASED`, `EXPIRED`, `PAYMENT_FAILED`, `BOOKED`.
+`action` is one of `HELD`, `RELEASED`, `EXPIRED`, `PAYMENT_FAILED`, `BOOKED`. The reply has the newest 500 entries. `bookingId` is `null` except for `BOOKED`. If a user, seat or event no longer exists, its name is a text such as "Unknown user", never `null`.
+
+**`GET /organiser/events/:id/analytics`** returns `{ available, held, booked, bookedValue }`. All four numbers come only from the event's seats. `bookedValue` is the sum of the prices of seats with status `booked`, in whole rupees. It is not calculated from payments. A test checks that the event's `mock-paid` payments add up to the same total. An organiser who opens another organiser's event gets 403 `FORBIDDEN`.
 
 A booking's `status` is `confirmed`. `POST /seats/:id/release` returns `{ released: true }`.
 

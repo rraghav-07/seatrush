@@ -1,9 +1,9 @@
 // The only file that talks to a server. Pages import their data functions from here.
-// To use the real backend, set USE_MOCK to false. Nothing else has to change.
+// false = the real server in server/. true = the mock in this browser, which needs no server.
 import { io } from 'socket.io-client'
 import { mockRival, mockSend, mockSocket } from './mock.js'
 
-export const USE_MOCK = true
+export const USE_MOCK = false
 const BASE_URL = 'http://localhost:4000'
 
 // --- Login token ---
