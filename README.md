@@ -1,0 +1,135 @@
+# SeatRush
+
+SeatRush is a ticket-booking site for events where many people want the same seats at the same moment. It makes sure that each seat goes to only one person, and shows every change live.
+
+**Main result:** in 12 measured runs, 6 for each route, the naive route double-held 2,930 of 3,000 seats and the atomic route 0 of 3,000. [See all runs](docs/results/load-2026-12-30-174838.md).
+
+This is a student project for a NoSQL databases course. No real tickets are sold and no money moves.
+
+**Built with:** React, Node.js, Express, MongoDB, Redis and Socket.IO.
+
+## The problem: two people, one seat
+
+- **Naive:** read the seat, see that it is free, then write "held". Two people can both read "free" before either of them writes. Then both are told that the seat is theirs.
+- **Atomic:** one MongoDB update that says "hold this seat, but only if it is free". MongoDB checks and changes the seat in one step, so only one person can succeed.
+
+I built both and tested them with [k6](https://k6.io). Many users went for the same seats as fast as they could:
+
+| Users | Route | Double-held seats, of 500 | Requests per second | Median time |
+|---|---|---|---|---|
+| 50 | naive | 492 to 500 | 224 | 208.4 ms |
+| 50 | atomic | **0** | 201 | 231.7 ms |
+| 200 | naive | 475 to 485 | 229 | 906.0 ms |
+| 200 | atomic | **0** | 178 | 1108.4 ms |
+
+Speeds and times are the middle value of 3 runs. Everything ran on one laptop. A double **hold** is the step before a double booking: two people are told that they have the same seat.
+
+The naive route exists only for this comparison, and is off by default.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[React site] -->|requests| E[Express server]
+  E -->|holds, bookings, audit log| M[(MongoDB)]
+  E -->|queue, admissions| R[(Redis)]
+  M -->|change stream| E
+  E -->|live seats and queue position, Socket.IO| B
+```
+
+- **MongoDB** decides who has a seat. Each seat is its own document.
+- **Redis** keeps the waiting line, and who has been let in.
+- **The server** tells browsers about a change only after MongoDB has saved it.
+
+A customer joins the queue, is let in, holds one seat for 5 minutes and pays. If they don't pay in time, the seat becomes free again.
+
+## Design choices
+
+| Choice | Why | The price |
+|---|---|---|
+| One atomic update for each hold | No double holds | In my test about 10% fewer requests per second with 50 users, and 22% with 200. Probably because it makes extra database calls, but I did not measure the cause |
+| One document per seat | Each seat can change on its own | Many documents for each event |
+| A transaction for each booking | Seat, booking, payment and log entry are saved together or not at all | More work per booking, and MongoDB must be a replica set |
+| A background job ends old holds | MongoDB's own expiry (a TTL index) would delete the whole seat | A seat can stay "held" about a second too long |
+| Live updates from a change stream | It sees every seat change, whichever part of the server made it | Median 198 to 220 ms in [three runs](docs/results/live-updates.md) with a cloud database. My target was 200 ms |
+| The waiting room in Redis | Fast, and keeps people in order | A second database to run |
+
+## Run it
+
+**You need:** Node.js 22, Redis, and MongoDB as a replica set, such as MongoDB Atlas.
+
+**1. Settings.** Create the file `server/.env` with these names and your own values. Never commit it.
+
+- `MONGODB_URI`
+- `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`
+- `REDIS_TLS`: the text `true` or `false`
+- `JWT_SECRET`: a long random text that signs the logins
+
+Optional settings are listed in [the backend plan](docs/backend-plan.md#settings).
+
+**2. Server**, in one terminal:
+
+```
+cd server
+npm install
+npm run seed
+npm run dev
+```
+
+**3. Site**, in a second terminal:
+
+```
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+**Demo accounts.** `npm run seed` adds two customers, two organisers and an admin, and prints their password: `customer1`, `customer2`, `organiser1`, `organiser2` and `admin1`, all `@example.com`. **They are for local use only.** The password is public, so a public site must use different accounts and passwords. The seed refuses to run in production.
+
+## Tests
+
+- **Automatic:** `npm test` in `server/` runs 115 tests. They use their own test database.
+- **By hand:** [a click-through checklist](docs/checklist.md) for the whole site.
+- **Load test:** needs Docker and k6, and uses only local databases. Run these in `server/`:
+
+```
+npm run load:db        # starts MongoDB and Redis in Docker
+npm run load:server    # keep this running
+npm run load           # in a second terminal
+npm run load:stop      # deletes the local databases
+```
+
+## Limits
+
+- Payment is a mock.
+- The design assumes one server.
+- I load-tested only holds, and only on one laptop that also ran k6 and both databases. This does not show how a real site would grow.
+- There is no bot detection.
+- Sign-up makes only customers. Organiser and admin accounts come from the seed.
+
+## 5-minute demo
+
+**Before you start:**
+
+1. Stop `npm run dev` in `server/`, and start `npm run demo` there instead. Start it fresh each time, because that clears the old queue. Keep the site running.
+2. Open three separate windows with Ctrl+N, and log in as `customer1`, `customer2` and `admin1`.
+3. Open the same event in both customer windows. In the admin window, open the sales of that event.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Press "Join the queue" in both customer windows, one right after the other | The problem: many people, one seat. The 12 people ahead are simulated. The line is kept in Redis, and one person is let in every 2 seconds |
+| 0:30 | Both seat maps have opened by themselves | The naive way reads, then writes. Mine does both in one step |
+| 1:00 | Select the same green seat in both windows. Press Hold in both, as fast as you can | Only one update can win. The other window says "just taken", or its button disappears because the live update came first |
+| 1:45 | Pay in the window that won. The seat turns navy in the other one | Seat, booking, payment and log entry are saved together. A change stream tells the other window |
+| 2:30 | Show the results table above | 2,930 double-held seats against 0, and what it costs in speed |
+| 3:30 | In the admin window, press "Refresh the counts", then open the audit log | The sale is counted, and every step is recorded |
+| 4:20 | Show the limits above | What I did not test, and what comes next |
+
+## More
+
+- [Backend plan](docs/backend-plan.md): settings, endpoints, indexes and Redis keys
+- [API changes](docs/api-changes.md): what the server and the site send each other
+- [Frontend files](docs/frontend-files.md): every file explained
+- [Naive and atomic holds compared](docs/results/compare-holds.md): an earlier, smaller test with a cloud database

@@ -9,7 +9,7 @@ The backend is built in four groups, with approval before each one. It follows `
 | C | M7 and M8: live updates, waiting room, queue demo | Done: all 101 tests, lint, the build and the manual checks passed (52 tests from before, 49 new). Live update times in `results/live-updates.md` |
 | D | M10: analytics, audit log, users. Then switch off the mock | Done: all 110 tests (101 from before, 9 new), lint, the build and every step of `checklist.md` passed |
 
-Not in these groups: load tests (M11, see below), bot detection (M12) and the README (M13).
+Not in these groups: load tests (M11, done, see below) and the main `README.md` (M13, done). Bot detection (M12) is not built.
 
 ## Working rules
 
