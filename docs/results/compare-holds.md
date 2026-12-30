@@ -18,4 +18,4 @@ Median time (ms)                    135      174
 95% finished within (ms)            343      374
 ```
 
-**Note.** This ran from one laptop to MongoDB Atlas. It is not the k6 load test (M11), so do not compare these times with the targets in section 13 of the PDF.
+**Note.** This ran from one laptop to MongoDB Atlas. It is not the k6 load test (M11), so do not compare these times with the targets in section 13 of the project brief.

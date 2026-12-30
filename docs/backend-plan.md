@@ -1,6 +1,6 @@
 # Backend plan
 
-The backend is built in four groups, with approval before each one. It follows `seatrush.pdf` and `api-changes.md`, and keeps the frontend contract in `client/src/api.js`. Section numbers refer to the PDF.
+The backend is built in four groups, with approval before each one. It follows the project brief and `api-changes.md`, and keeps the frontend contract in `client/src/api.js`. Section numbers refer to the brief, a PDF that is not in this repository.
 
 | Group | Milestones | Status |
 |---|---|---|
@@ -88,7 +88,7 @@ Errors are always `{ error: { code, message } }`. Every route with a role can al
 | 403 | `FORBIDDEN`, `NOT_ADMITTED` |
 | 404 | `NOT_FOUND` |
 | 409 | `SEAT_UNAVAILABLE`, `HOLD_LIMIT`, `HOLD_EXPIRED`, `NOT_HOLDER` |
-| 500 | `SERVER_ERROR`, for anything unexpected. The PDF has no code for this |
+| 500 | `SERVER_ERROR`, for anything unexpected. The brief has no code for this |
 
 Order of checks: CORS, JSON body (1 MB for `/events`, 100 KB elsewhere), token, role, id, admission, body fields, then the route. The error handler is last.
 

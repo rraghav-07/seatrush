@@ -1,7 +1,7 @@
 # SeatRush frontend plan
 
 Status: approved. Scope: `client/` only.
-The frontend is deliberately built before the backend. This overrides the build order in section 14 of `seatrush.pdf`.
+The frontend is deliberately built before the backend. This overrides the build order in section 14 of the project brief.
 
 ## Stack
 

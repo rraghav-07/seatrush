@@ -1,6 +1,6 @@
 # API changes to section 16
 
-These fill gaps in the contract in `seatrush.pdf`. The frontend mock follows them, and the backend must too. Anything not listed here stays as section 16 says.
+These fill gaps in the contract in the project brief, a PDF that is not in this repository. Section numbers refer to it. The frontend mock follows them, and the backend must too. Anything not listed here stays as section 16 says.
 
 ## New endpoints
 
@@ -97,14 +97,14 @@ If `payOk` is true and the same user has already booked this seat, `POST /bookin
 
 **Reason.** If the reply to a successful payment is lost and the user refreshes the payment page, the page makes a new key. Without this rule the server would answer `NOT_HOLDER`, and the page would say "You were not charged" although the seat is booked.
 
-## Differences from the PDF's database design
+## Differences from the brief's database design
 
-| PDF | SeatRush | Reason |
+| Brief | SeatRush | Reason |
 |---|---|---|
 | Section 16: call `Model.syncIndexes()` at startup | Call `createIndexes()` for each model and wait for it before accepting requests | `syncIndexes()` also deletes every index that is not in the code, such as one added by hand. `createIndexes()` never deletes. If an index cannot be created, the server stops with an error |
 | Section 9: unique index `{idempotencyKey: 1}` on `bookings` | Unique index `{userId: 1, idempotencyKey: 1}`, and bookings are looked up by both | The key belongs to one user's payment. Two users who happen to send the same key must not affect each other or see each other's booking |
 
-**Queue order:** the PDF uses the join time as the score in `queue:{eventId}`. We use a join number from a Redis counter, `joins:{eventId}`. Two users can join in the same millisecond, and Redis then sorts them by user id, not by who came first. A clock can also be set back. With a counter, every join gets its own number, in the order in which Redis receives them. The API does not change.
+**Queue order:** the brief uses the join time as the score in `queue:{eventId}`. We use a join number from a Redis counter, `joins:{eventId}`. Two users can join in the same millisecond, and Redis then sorts them by user id, not by who came first. A clock can also be set back. With a counter, every join gets its own number, in the order in which Redis receives them. The API does not change.
 
 ## Clarifications
 
