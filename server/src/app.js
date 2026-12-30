@@ -30,7 +30,11 @@ export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive 
 
   app.get('/health', async (req, res) => {
     const [mongo, redis] = await Promise.all([check(mongoPing), check(redisPing)])
-    res.json({ mongo, redis, ...(config.demo && { demo: true }) }) // the queue page then shows its demo note
+    res.json({
+      mongo, redis,
+      ...(config.demo && { demo: true }), // the queue page then shows its demo note
+      ...(config.loadTest && { loadTest: true }), // npm run load refuses any other server
+    })
   })
   app.use('/auth', authRoutes)
   app.use('/events', eventRoutes)

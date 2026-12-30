@@ -8,6 +8,9 @@ dist/
 !.env.example
 *.local
 
+# Load test: made-up users and k6's last numbers
+server/loadtest/*.json
+
 # Claude Code skills and tool caches (local tools, not part of SeatRush)
 .claude/
 CLAUDE.md

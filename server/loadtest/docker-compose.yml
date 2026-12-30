@@ -1,0 +1,31 @@
+# Local databases for the load test. Only this laptop can reach them.
+name: seatrush-load
+services:
+  mongo:
+    image: mongo:8.0 # the same main version as our Atlas cluster
+    # The same port inside and outside, so that 127.0.0.1:27018 is right for MongoDB itself and for our server.
+    # No password: the port below is open only to 127.0.0.1.
+    command: [mongod, --replSet, rs-load, --port, "27018", --bind_ip_all]
+    ports: ["127.0.0.1:27018:27018"]
+    healthcheck:
+      # Creates the replica set the first time. "Healthy" means it is primary and accepts writes.
+      test:
+        - CMD
+        - mongosh
+        - --port
+        - "27018"
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status() }
+          catch (err) { rs.initiate({ _id: 'rs-load', members: [{ _id: 0, host: '127.0.0.1:27018' }] }) }
+          quit(db.hello().isWritablePrimary ? 0 : 1)
+      timeout: 10s
+      start_period: 120s
+      start_interval: 2s # check often until it is primary
+      interval: 1h # then almost never, so checks do not disturb the measurements
+  redis:
+    image: redis:8.0
+    # Saves nothing to disk. The password is the one in load.env.
+    command: [redis-server, --requirepass, load-only, --save, "", --appendonly, "no"]
+    ports: ["127.0.0.1:6380:6379"]

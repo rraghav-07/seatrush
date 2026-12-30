@@ -9,11 +9,11 @@ The backend is built in four groups, with approval before each one. It follows `
 | C | M7 and M8: live updates, waiting room, queue demo | Done: all 101 tests, lint, the build and the manual checks passed (52 tests from before, 49 new). Live update times in `results/live-updates.md` |
 | D | M10: analytics, audit log, users. Then switch off the mock | Done: all 110 tests (101 from before, 9 new), lint, the build and every step of `checklist.md` passed |
 
-Not in these groups: load tests (M11), bot detection (M12) and the README (M13).
+Not in these groups: load tests (M11, see below), bot detection (M12) and the README (M13).
 
 ## Working rules
 
-- `server/.env` is private. Only `config.js` loads it, and no value is ever printed.
+- `server/.env` is private. Only `config.js` loads it, and no value is ever printed. A load test never loads it.
 - The student runs `npm start`, `npm run dev`, `npm run seed` and `npm test`. Work counts as "not tested yet" until that output exists.
 - Report only measured results.
 
@@ -63,7 +63,7 @@ Errors are always `{ error: { code, message } }`. Every route with a role can al
 
 | Endpoint | Role | Success | Other errors | Group |
 |---|---|---|---|---|
-| `GET /health` | none | 200 `{mongo, redis}`, and `demo: true` only during `npm run demo` | | A, demo in C |
+| `GET /health` | none | 200 `{mongo, redis}`, and `demo: true` only during `npm run demo`, and `loadTest: true` only on the load test server | | A, demo in C |
 | `POST /auth/register` | none | 201 `{user, token}` | `VALIDATION` | A |
 | `POST /auth/login` | none | 200 `{token, user}` | `UNAUTHENTICATED` | A |
 | `GET /events`, `GET /events/:id` | none | 200 | `NOT_FOUND` | A |
@@ -170,6 +170,19 @@ The braces around the event id are part of the key. They are a Redis hash tag: a
 - **Accounts:** organiser and admin accounts are created only by `npm run seed`, on purpose. Sign-up always makes a customer, and no page or route can change a role. Otherwise any visitor could make themselves an admin.
 - `USE_MOCK` is `false` in `client/src/api.js`. The demo login buttons, the "Mock mode" footer and "Simulate losing the race" disappear, as designed.
 - The student tests the whole site by hand with `checklist.md`.
+
+## Load tests (M11)
+
+Status: done. All 115 tests (110 from before, 5 new) passed, and all 14 load test runs were valid. Results in `results/load-2026-12-30-174838.md`.
+
+- **Correct:** the atomic route had 0 double-held seats in every run. The naive route had 475 to 500 of 500 in the measured runs.
+- **The price:** the atomic route handled fewer requests per second than the naive one in all 6 measured pairs of runs. The middle values of the 3 runs were 201 against 224 with 50 users, and 178 against 229 with 200 users.
+
+- **Local only:** `npm run load:db` starts MongoDB 8.0 and Redis in Docker, reachable only from this laptop. MongoDB is a replica set with one member, because we use transactions and change streams.
+- **Never the cloud:** in load mode `config.js` reads `loadtest/load.env` instead of `server/.env`, and stops unless both addresses are exactly the local ones. It also refuses to run in production.
+- **`npm run load`:** 2 warm-ups, then 12 measured runs of k6: 3 per route with 50 and 200 users. Test users get their tokens and admissions directly, so only holds are measured.
+- **Double holds** are counted in the database, from the audit log.
+- **Results:** a new file in `results/` for each time, with all runs, the laptop and the limits.
 
 ## Tests
 
