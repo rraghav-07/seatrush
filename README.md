@@ -2,6 +2,8 @@
 
 [![Tests](https://github.com/rraghav-07/seatrush/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/rraghav-07/seatrush/actions/workflows/tests.yml)
 
+Live Link: [https://seatrush-1.onrender.com/](https://seatrush-1.onrender.com/)
+
 SeatRush is a ticket-booking site for events where many people want the same seats at the same moment. It makes sure that each seat goes to only one person, and shows every change live.
 
 **Main result:** in 12 measured runs, 6 for each route, the naive route double-held 2,930 of 3,000 seats and the atomic route 0 of 3,000. [See all runs](docs/results/load-2026-12-30-174838.md).
