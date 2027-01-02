@@ -5,7 +5,7 @@ import { AuditLog } from '../models/AuditLog.js'
 import { Booking } from '../models/Booking.js'
 import { Payment } from '../models/Payment.js'
 import { Seat } from '../models/Seat.js'
-import { findSeat, FREE } from './holdService.js'
+import { findSeat, FREE, freeExpired } from './holdService.js'
 
 // Returns { booking, isNew } or, after a failed payment, { released: true }.
 export async function bookSeat({ userId, seatId, idempotencyKey, payOk }) {
@@ -33,6 +33,11 @@ export async function bookSeat({ userId, seatId, idempotencyKey, payOk }) {
       await AuditLog.create([{ action: payOk ? 'BOOKED' : 'PAYMENT_FAILED', userId, seatId, bookingId: payOk ? bookingId : null }], { session })
     })
   } catch (err) {
+    // A double click: the first click may have passed its check in time, but not be saved yet.
+    // This update has to wait for it, so the search below then finds its booking.
+    // If there is no first click, it only frees this user's own expired hold.
+    if (err === lost) await freeExpired({ _id: seatId, holdBy: userId })
+
     // The same key sent twice at once: the other request may have just booked it.
     // Or this user booked this seat before with another key, for example when the
     // reply was lost and the page was refreshed. Both get the booking they have.

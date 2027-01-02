@@ -51,13 +51,34 @@ test('paying books the seat, with one booking, payment and log entry', async () 
 })
 
 test('an expired hold gives HOLD_EXPIRED, before and after the sweeper', async () => {
-  const seatId = await heldSeat(asha)
-  await expireHold(seatId)
+  // Two seats in two events, because the first refused payment already frees its seat
+  const unswept = await heldSeat(asha)
+  const swept = await heldSeat(asha)
   const before = await totals()
-  assertError(await pay(asha, seatId), 409, 'HOLD_EXPIRED')
+  const assertFreedOnce = async (seatId) => {
+    const seat = await Seat.findById(seatId)
+    assert.deepEqual([seat.status, seat.holdBy, seat.holdExpiresAt], ['available', null, null])
+    const expired = await AuditLog.find({ seatId, action: 'EXPIRED' })
+    assert.deepEqual(expired.map((entry) => String(entry.userId)), [asha.id]) // exactly one
+  }
+
+  // Without the sweeper: the refused payment frees the seat
+  await expireHold(unswept)
+  assertError(await pay(asha, unswept), 409, 'HOLD_EXPIRED')
+  await assertFreedOnce(unswept)
+
+  // With the sweeper: it frees the seat before anyone pays
+  await expireHold(swept)
+  assert.equal((await Seat.findById(swept)).status, 'held')
   await sweep()
-  assertError(await pay(asha, seatId), 409, 'HOLD_EXPIRED')
-  assert.deepEqual(await totals(), before)
+  await assertFreedOnce(swept)
+  assertError(await pay(asha, swept), 409, 'HOLD_EXPIRED')
+
+  for (const seatId of [unswept, swept]) {
+    await assertFreedOnce(seatId) // still exactly one entry
+    assert.equal(await Booking.countDocuments({ seatId }), 0)
+  }
+  assert.deepEqual(await totals(), before) // no payment either
 })
 
 test("another user's hold or booking gives NOT_HOLDER", async () => {
