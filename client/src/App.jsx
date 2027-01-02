@@ -6,6 +6,7 @@ import { RequireRole } from './auth.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
 import Nav from './components/Nav.jsx'
 import SlimBar from './components/SlimBar.jsx'
+import WakingNotice from './components/WakingNotice.jsx'
 import { useAuth } from './hooks.js'
 import Landing from './landing/Landing.jsx'
 import Home from './pages/Home.jsx'
@@ -62,6 +63,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="btn btn-main absolute left-2 top-2 z-20 -translate-y-20 focus:translate-y-0">Skip to content</a>
       {pathname === '/' ? <SlimBar /> : !NO_BAR.includes(pathname) && <Nav />}
+      <WakingNotice belowBar={pathname === '/'} />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Routes>
           <Route path="/" element={user ? <Navigate to="/home" replace /> : <Landing />} />

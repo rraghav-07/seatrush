@@ -27,6 +27,12 @@ Log in as `customer1` and `customer2`, and open the same event.
 - [ ] Open `/events/wrong-id/seats`. It says "Event not found."
 - [ ] **Server restart:** with the map open, stop the server. It says "Connection lost". Start the server again. The map recovers by itself, and holds and bookings are still there.
 
+## Slow server
+
+- [ ] **Notice:** in F12 > Network, choose a custom profile with 5,000 ms latency and reload. After about 3 seconds you see "The free server may be waking up", and the page does not move. It disappears when the last answer is there. Switch the profile off again.
+- [ ] **Phone:** in F12, set the screen to 360 x 640 and repeat this on the seat map and the payment page. The notice never covers Hold or Pay, also when you scroll.
+- [ ] **No answer:** stop the server and run `node -e "require('net').createServer(() => {}).listen(4000)"`. Reload the events page. After 90 seconds the notice disappears and a red box says "The server did not answer. Please try again." Press Ctrl+C and start the server again.
+
 ## Queue demo
 
 - [ ] Stop the server and run `npm run demo`. You start at 13, go down by one every 2 seconds, and see the "simulated" note.

@@ -27,24 +27,60 @@ export class ApiError extends Error {
   }
 }
 
-// Real server: send JSON with the JWT, return { status, data }.
-async function realSend(method, path, body, token) {
+// How many requests have been waiting for more than 3 seconds. WakingNotice.jsx shows
+// its message while there is at least one. Our free server needs about a minute to wake up.
+const SLOW_MS = 3000
+const GIVE_UP_MS = 90_000
+let slowCount = 0
+const slowListeners = new Set()
+export const isSlow = () => slowCount > 0
+export function onSlowChange(fn) {
+  slowListeners.add(fn)
+  return () => slowListeners.delete(fn)
+}
+function changeSlow(by) {
+  slowCount += by
+  slowListeners.forEach((fn) => fn())
+}
+
+// Real server: send JSON with the JWT, return { status, data }. signal can stop it at any moment.
+async function realSend(method, path, body, token, signal) {
   const headers = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(BASE_URL + path, { method, headers, body: body && JSON.stringify(body) })
-  // Some replies, such as release, may have no JSON body
-  return { status: res.status, data: await res.json().catch(() => null) }
+  const res = await fetch(BASE_URL + path, { method, headers, signal, body: body && JSON.stringify(body) })
+  // This throws if the connection is lost or the time is up while the answer is still coming in
+  const text = await res.text()
+  if (text === '') return { status: res.status, data: null } // a reply may have no body
+  try {
+    return { status: res.status, data: JSON.parse(text) }
+  } catch (err) {
+    if (res.ok) throw err // a "success" that is not from our server, such as another web page
+    return { status: res.status, data: null }
+  }
 }
 
 // Every endpoint below goes through here, so errors are handled in one place.
+// It never repeats a request. After a timeout, a POST may still have worked on the server.
 async function request(method, path, body) {
   const send = USE_MOCK ? mockSend : realSend
+  const giveUp = new AbortController()
+  const giveUpTimer = setTimeout(() => giveUp.abort(), GIVE_UP_MS)
+  let wasSlow = false
+  const slowTimer = setTimeout(() => { wasSlow = true; changeSlow(1) }, SLOW_MS)
   let reply
   try {
-    reply = await send(method, path, body, getToken())
+    reply = await send(method, path, body, getToken(), giveUp.signal)
   } catch {
-    // No reply at all: server down or no connection. NETWORK is our own code.
-    throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Please try again.')
+    // No full reply: server down, no connection, or too slow. NETWORK is our own code.
+    // Pay.jsx keeps its idempotency key only for this code, so paying again is safe.
+    const problem = !giveUp.signal.aborted ? 'Cannot reach the server. Please try again.'
+      : method === 'GET' ? 'The server did not answer. Please try again.'
+        : "The server did not answer, so we can't tell if this worked. Check before you try again."
+    throw new ApiError(0, 'NETWORK', problem)
+  } finally { // always, also after an error
+    clearTimeout(giveUpTimer)
+    clearTimeout(slowTimer)
+    if (wasSlow) changeSlow(-1)
   }
   if (reply.status >= 400) {
     // A wrong password is also a 401, but then nobody is logged in yet

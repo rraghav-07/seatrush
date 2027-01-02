@@ -15,7 +15,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 |---|---|---|
 | `main.jsx` | Starts React, the router and the login state | |
 | `App.jsx` | Nav, footer, and the table of URLs and pages | Also scrolls to the top and moves keyboard focus when the page changes |
-| `api.js` | One function per endpoint, the token, errors, and the `USE_MOCK` switch | `USE_MOCK` is `false`: the site uses the real server |
+| `api.js` | One function per endpoint, the token, errors, and the `USE_MOCK` switch | `USE_MOCK` is `false`: the site uses the real server. `request` counts slow requests (over 3 seconds) and gives up after 90 seconds, but never repeats one |
 | `mock.js` | A fake server in the browser: routes, the expiry sweeper, queue admission and fake Socket.IO | `withDb` runs all work inside one lock, which does the job of MongoDB's atomic update |
 | `mockData.js` | Demo users, events and seats | `makeSeats` creates one seat record per seat, like the real design |
 | `auth.jsx` | `AuthProvider` keeps the logged-in user; `RequireRole` guards pages | Guards are for clear screens. The server must check roles too |
@@ -32,6 +32,7 @@ All paths are inside `client/`. The visual rules are in `style.md` and the API a
 | `Nav.jsx` | Top bar. Links depend on the role |
 | `SlimBar.jsx` | The slim dark bar on the landing page, instead of `Nav` |
 | `AuthLayout.jsx` | The page around login and sign-up: the switch and form on one side, SeatRush and `VenueFigure` in a rounded panel on the other. It stays in place when you switch, so only the form changes |
+| `WakingNotice.jsx` | "The free server may be waking up", on every page while a request is slow. It takes no space, so the page does not move, and sits below the top bar, away from the Hold and Pay buttons |
 | `StagePanel.jsx` | The dark, rounded, softly lit panel on login, home and at the top of every page |
 | `DateTile.jsx` | An event's day and month in a soft square |
 | `Page.jsx` | Heading, intro, width and browser tab title of a page. `small` gives a lower heading panel; `action` puts a button in it |

@@ -204,7 +204,7 @@ Status: done on my laptop. `npm run test:race` passed (10 of 10 tests, with 48 c
 
 ## Limits for login and sign-up
 
-Status: all 136 tests passed on my laptop (117 from before, 19 new). Not checked on the live site yet. The numbers and error codes are in `api-changes.md`.
+Status: all 136 tests passed on my laptop (117 from before, 19 new). All three checks on the live site passed: 5 wrong logins with false `X-Forwarded-For` headers gave 401 and the 6th gave 429, a false `CF-Connecting-IP` was refused with 403, and a phone on mobile data was counted separately. The numbers and error codes are in `api-changes.md`.
 
 | Redis key | Type | Use |
 |---|---|---|
@@ -219,6 +219,10 @@ Status: all 136 tests passed on my laptop (117 from before, 19 new). Not checked
 - **Redis down:** no answer within 2 seconds gives 503. If only giving back fails, the login still works, and the place stays taken until the counter expires.
 - **The visitor's address:** on Render (`RENDER=true`, set by Render) it is `CF-Connecting-IP`, which Cloudflare writes. Anywhere else it is the address of the connection. `X-Forwarded-For` is never used, because a visitor can send a false one, and `trust proxy` stays off. Of an IPv6 address only the first half counts.
 - **If that header is missing on Render,** all visitors share one counter, and the log gets one warning without an address.
+
+## "The server is waking up" message
+
+Status: lint and the build passed on my laptop, not tested by hand yet. The steps are in `checklist.md`, under "Slow server". The files are explained in `frontend-files.md`.
 
 ## Tests
 
