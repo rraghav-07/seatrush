@@ -186,7 +186,11 @@ Status: done. All 115 tests (110 from before, 5 new) passed, and all 14 load tes
 
 ## A payment just as the hold ends
 
-Status: `npm run test:race` passed on my laptop (10 of 10 tests, with 48 close rounds of 240). The large run, `npm run load:race`, is not done yet.
+Status: done on my laptop. `npm run test:race` passed (10 of 10 tests, with 48 close rounds of 240), and all 8 runs of `npm run load:race` were valid. Results in `results/race-2027-01-02-134604.md`. The first run on GitHub is not checked yet.
+
+- **Safe version:** 3,120 measured rounds, 841 of them close. No seat sold twice, no seat taken from another user and no wrong refusal.
+- **Broken version:** 3,120 measured rounds, 1,077 of them close. 44 seats sold twice (5 to two different people, 39 to one person who clicked twice), 3 seats taken from another user and 108 wrong refusals.
+- **Bug found and fixed in `bookingService.js`:** a second click just after the end was refused while the first click was still being saved. Now `freeExpired` runs before the refusal and waits for the first click, so the second click gets the same booking.
 
 - **The question:** what happens if a payment, the end of its hold, the sweeper and another user meet at the same moment?
 - **The rule:** the server decides when it checks the hold. A payment that passes the check in time gets the seat, even if it is saved a moment after the end.

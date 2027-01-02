@@ -8,6 +8,8 @@ SeatRush is a ticket-booking site for events where many people want the same sea
 
 **Main result:** in 12 measured runs, 6 for each route, the naive route double-held 2,930 of 3,000 seats and the atomic route 0 of 3,000. [See all runs](docs/results/load-2026-12-30-174838.md).
 
+**Paying at the last second:** in 3,120 rounds, 841 of them close to the end of the hold, my code sold no seat twice. A broken version, which exists only for this test, sold 44 seats twice in 3,120 rounds, 1,077 of them close: 5 to two different people, and 39 to one person who clicked twice. Everything ran on one laptop. [See all runs](docs/results/race-2027-01-02-134604.md).
+
 This is a student project for a NoSQL databases course. No real tickets are sold and no money moves.
 
 **Built with:** React, Node.js, Express, MongoDB, Redis and Socket.IO.
@@ -29,6 +31,26 @@ I built both and tested them with [k6](https://k6.io). Many users went for the s
 Speeds and times are the middle value of 3 runs. Everything ran on one laptop. A double **hold** is the step before a double booking: two people are told that they have the same seat.
 
 The naive route exists only for this comparison, and is off by default.
+
+## Paying at the last second
+
+A hold lasts 5 minutes. What if the payment arrives just as it ends, while someone else wants the seat?
+
+- **Broken:** check the hold, then book in a second step. The hold can end in between. Someone else takes the seat, and then the first payment books it too. If one person clicks twice, both clicks can pass the check, and the seat gets two bookings.
+- **Safe:** check the hold and change the seat in one step. Either the payment is in time and gets the seat, or it is refused and nothing is saved.
+
+I timed payments to reach the server around the end of a hold, while a second user, the job that frees old holds, or both went for the same seat. In a quarter of the rounds the customer clicked twice. These are the 3 measured runs per version:
+
+| Version | Rounds | Close rounds | Seats sold twice | Seats taken from someone who had just been told they had them | Booked, but told "too late" |
+|---|---|---|---|---|---|
+| safe | 3,120 | 841 | **0** | **0** | **0** |
+| broken | 3,120 | 1,077 | 44 | 3 | 108 |
+
+**Close** means that the server checked the hold at most 10 ms from its end, and that someone else tried to take the seat at most 20 ms from that check.
+
+**The test found a bug in my own code.** Before the fix, a customer who clicked twice could be refused although the seat was booked for them. The first click was in time, but not saved yet. The second click came just after the end, saw no booking and was refused. The page would then say "You were not charged".
+
+**The fix.** Before the server refuses a payment, it now tries to free that customer's expired hold. MongoDB makes this wait until the first click is saved. Then the server finds the booking and returns it.
 
 ## How it works
 
@@ -94,15 +116,20 @@ Open http://localhost:5173.
 
 ## Tests
 
-- **Automatic:** `npm test` in `server/` runs 115 tests. They use their own test database.
+- **Automatic:** `npm test` in `server/` runs 117 tests. They use their own test database. 9 more, for paying at the last second, run only if both databases are on the same computer. `npm run test:race` runs them with the databases in Docker.
 - **By hand:** [a click-through checklist](docs/checklist.md) for the whole site.
-- **Load test:** needs Docker and k6, and uses only local databases. Run these in `server/`:
+- **Race and load tests:** need Docker, and use only local databases. Only `npm run load` also needs k6. Run these in `server/`:
 
 ```
-npm run load:db        # starts MongoDB and Redis in Docker
-npm run load:server    # keep this running
+npm run load:db        # first: starts MongoDB and Redis in Docker
+
+npm run test:race      # paying at the last second: exact tests and 240 rounds
+npm run load:race      # the large run, with a report. Stop load:server first
+
+npm run load:server    # for the load test of holds: keep this running
 npm run load           # in a second terminal
-npm run load:stop      # deletes the local databases
+
+npm run load:stop      # at the end: deletes the local databases
 ```
 
 ## Limits
