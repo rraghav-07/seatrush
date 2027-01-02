@@ -90,4 +90,5 @@ export const config = {
   admitBatch: getNumber('ADMIT_BATCH', 20), // users let in per turn, for each event
   admitTtlSeconds: getNumber('ADMIT_TTL_SECONDS', 600), // how long an admission lasts
   naiveRoutes: get('NAIVE_ROUTES') === 'true', // off unless it is exactly "true"
+  behindRender: get('RENDER') === 'true', // Render sets this on its servers. Never set it yourself
 }

@@ -17,9 +17,10 @@ import { seatRoutes } from './routes/seats.js'
 // A live check. No answer within 2 seconds counts as down.
 const check = (ping) => withTimeout(ping(), 2000).then(() => 'up', () => 'down')
 
-// Tests can pass their own pings, to act out a lost database, and turn on the naive routes.
-export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive = config.naiveRoutes } = {}) {
+// Tests can pass their own pings, to act out a lost database, turn on the naive routes, and act as if on Render.
+export function createApp({ mongoPing = pingMongo, redisPing = pingRedis, naive = config.naiveRoutes, behindRender = config.behindRender } = {}) {
   const app = express()
+  app.set('behindRender', behindRender) // for visitorAddress.js
   app.disable('x-powered-by') // no need to tell visitors what we run on
   app.use(cors({ origin: config.clientOrigin }))
 

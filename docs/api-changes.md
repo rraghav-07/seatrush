@@ -97,6 +97,25 @@ If `payOk` is true and the same user has already booked this seat, `POST /bookin
 
 **Reason.** If the reply to a successful payment is lost and the user refreshes the payment page, the page makes a new key. Without this rule the server would answer `NOT_HOLDER`, and the page would say "You were not charged" although the seat is booked.
 
+## New rule: limits for login and sign-up
+
+`POST /auth/login` and `POST /auth/register` can return two new error codes:
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `TOO_MANY_REQUESTS` | 429 | Over a limit. The message says in how many minutes to try again, and the `Retry-After` header gives the seconds |
+| `UNAVAILABLE` | 503 | Redis does not answer, so the limits cannot be counted |
+
+| Limit | Number |
+|---|---|
+| Wrong passwords for one email from one address | 5 in 15 minutes |
+| Wrong passwords from one address | 100 in 15 minutes |
+| Sign-ups from one address | 100 in 1 hour, counting every correctly filled form |
+
+- The time starts with the first counted try. A refused try does not make it longer.
+- While a login is blocked, the correct password is refused too. An unknown email counts like a wrong password, so the limit does not show which emails exist.
+- The pages show the message as it is, so the client did not change.
+
 ## Differences from the brief's database design
 
 | Brief | SeatRush | Reason |

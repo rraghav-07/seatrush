@@ -116,7 +116,7 @@ Open http://localhost:5173.
 
 ## Tests
 
-- **Automatic:** `npm test` in `server/` runs 117 tests. They use their own test database. 9 more, for paying at the last second, run only if both databases are on the same computer. `npm run test:race` runs them with the databases in Docker.
+- **Automatic:** `npm test` in `server/` runs 136 tests. They use their own test database. 9 more, for paying at the last second, run only if both databases are on the same computer. `npm run test:race` runs them with the databases in Docker.
 - **By hand:** [a click-through checklist](docs/checklist.md) for the whole site.
 - **Race and load tests:** need Docker, and use only local databases. Only `npm run load` also needs k6. Run these in `server/`:
 
@@ -138,6 +138,8 @@ npm run load:stop      # at the end: deletes the local databases
 - The design assumes one server.
 - I load-tested only holds, and only on one laptop that also ran k6 and both databases. This does not show how a real site would grow.
 - There is no bot detection.
+- Login allows 5 wrong passwords for one email from one address, and 100 from one address in total, in 15 minutes. Sign-up allows 100 tries an hour from one address. People on the same network, such as a college, often share one address. So someone there can block your login from that network for up to 15 minutes, by typing your email with wrong passwords or by using up the 100. It still works from another network, such as mobile data.
+- If Redis is down, nobody can log in or sign up, because the limits are counted there.
 - Sign-up makes only customers. Organiser and admin accounts come from the seed.
 
 ## 5-minute demo

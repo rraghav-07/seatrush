@@ -64,8 +64,8 @@ Errors are always `{ error: { code, message } }`. Every route with a role can al
 | Endpoint | Role | Success | Other errors | Group |
 |---|---|---|---|---|
 | `GET /health` | none | 200 `{mongo, redis}`, and `demo: true` only during `npm run demo`, and `loadTest: true` only on the load test server | | A, demo in C |
-| `POST /auth/register` | none | 201 `{user, token}` | `VALIDATION` | A |
-| `POST /auth/login` | none | 200 `{token, user}` | `UNAUTHENTICATED` | A |
+| `POST /auth/register` | none | 201 `{user, token}` | `VALIDATION`, `TOO_MANY_REQUESTS`, `UNAVAILABLE` | A, limits later |
+| `POST /auth/login` | none | 200 `{token, user}` | `UNAUTHENTICATED`, `TOO_MANY_REQUESTS`, `UNAVAILABLE` | A, limits later |
 | `GET /events`, `GET /events/:id` | none | 200 | `NOT_FOUND` | A |
 | `POST /events` | organiser, admin | 201 event | `VALIDATION` | A |
 | `GET /events/:id/seats` | customer, admitted | 200 seats | `NOT_FOUND`, `NOT_ADMITTED` | A, admission in C |
@@ -88,7 +88,9 @@ Errors are always `{ error: { code, message } }`. Every route with a role can al
 | 403 | `FORBIDDEN`, `NOT_ADMITTED` |
 | 404 | `NOT_FOUND` |
 | 409 | `SEAT_UNAVAILABLE`, `HOLD_LIMIT`, `HOLD_EXPIRED`, `NOT_HOLDER` |
+| 429 | `TOO_MANY_REQUESTS` |
 | 500 | `SERVER_ERROR`, for anything unexpected. The brief has no code for this |
+| 503 | `UNAVAILABLE`, only for login and sign-up without Redis |
 
 Order of checks: CORS, JSON body (1 MB for `/events`, 100 KB elsewhere), token, role, id, admission, body fields, then the route. The error handler is last.
 
@@ -199,6 +201,24 @@ Status: done on my laptop. `npm run test:race` passed (10 of 10 tests, with 48 c
 - **Close rounds:** the server checked the seat at most 10 ms from the end of the hold, and the sweeper or Ravi tried to take it at most 20 ms from that check. The test fails unless at least 30 of 240 rounds are close, and the payment and the end of the hold each win at least 5 of them.
 - **The broken version** (`loadtest/brokenBooking.js`) checks first and books in a second step. It proves that the checks find the bug. The real server has no route to it.
 - **`npm run load:race`:** 1 warm-up and 3 measured runs for each version, with 1,040 rounds each, on the local load test databases. It saves a new `race-` file in `results/`.
+
+## Limits for login and sign-up
+
+Status: all 136 tests passed on my laptop (117 from before, 19 new). Not checked on the live site yet. The numbers and error codes are in `api-changes.md`.
+
+| Redis key | Type | Use |
+|---|---|---|
+| `login:{address}` | counter with expiry | Wrong passwords from one address |
+| `login:{address}:email` | counter with expiry | Wrong passwords for one email from one address |
+| `signup:{address}` | counter with expiry | Sign-ups from one address |
+
+- **Files:** `src/services/rateLimit.js` counts, `src/middleware/visitorAddress.js` finds the address, and `test/limits.test.js` tests both.
+- **Private:** address and email are in the keys only as an HMAC, a hash made with `JWT_SECRET`.
+- **Counting:** one Lua script checks the limits, adds 1 and sets the expiry. Another gives a place back. It never makes a new key.
+- **Parallel tries:** a login takes its place before the password is checked. A correct password or a server error gives it back. So more than 5 correct logins for one account at the same moment can also get a 429.
+- **Redis down:** no answer within 2 seconds gives 503. If only giving back fails, the login still works, and the place stays taken until the counter expires.
+- **The visitor's address:** on Render (`RENDER=true`, set by Render) it is `CF-Connecting-IP`, which Cloudflare writes. Anywhere else it is the address of the connection. `X-Forwarded-For` is never used, because a visitor can send a false one, and `trust proxy` stays off. Of an IPv6 address only the first half counts.
+- **If that header is missing on Render,** all visitors share one counter, and the log gets one warning without an address.
 
 ## Tests
 

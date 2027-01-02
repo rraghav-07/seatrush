@@ -7,6 +7,7 @@ For the whole site on the real server.
 ## Customer
 
 - [ ] Register a new account, log out, and log in again.
+- [ ] **Login limit:** log in as `customer2` with a wrong password 5 times. The 6th time it says "Too many wrong passwords. Try again in 15 minutes." The correct password is now refused too, but `customer1` can still log in. Do this last, or wait 15 minutes before you use `customer2` again.
 - [ ] Open an event and join the queue. The seat map opens by itself.
 - [ ] Hold a seat and refresh. The seat is still yours.
 - [ ] Pay. You see a ticket, and it is in My bookings.
