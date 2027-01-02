@@ -36,19 +36,24 @@ const isDemo = process.env.DEMO_QUEUE === 'true'
 // Only the two scripts in loadtest/ set this
 const isLoad = process.env.LOAD_TEST === 'true'
 if (isLoad && (isTest || isDemo)) throw new StartupError('A load test cannot be combined with the tests or the demo.')
-if (!isLoad) dotenv.config({ path: pathOf('.env'), quiet: true })
+// Only test/localOnly.js sets this, for npm run test:race: the tests, on the local databases
+const isLocalTest = process.env.LOCAL_TEST === 'true'
+if (isLocalTest && (!isTest || isDemo)) throw new StartupError('LOCAL_TEST is only for the tests.')
+if (!isLoad && !isLocalTest) dotenv.config({ path: pathOf('.env'), quiet: true })
 // After .env, because NODE_ENV could be set there
 if (isDemo && process.env.NODE_ENV === 'production') throw new StartupError('The demo never runs in production.')
 
-// A load test takes every setting from load.env, and none from the terminal
-const settings = isLoad ? dotenv.parse(readFileSync(pathOf('loadtest/load.env'))) : {
+const readEnv = (file) => dotenv.parse(readFileSync(pathOf(file)))
+// A load test takes every setting from load.env, and none from the terminal.
+// A local test does the same, and test.env then wins: its own database, prefix and short holds.
+const settings = isLoad || isLocalTest ? { ...readEnv('loadtest/load.env'), ...(isTest && readEnv('test/test.env')) } : {
   ...process.env,
   // In test mode these two may only come from test/test.env, so forget any others
   TEST_DB_NAME: undefined,
   REDIS_PREFIX: undefined,
-  ...(isTest && dotenv.parse(readFileSync(pathOf('test/test.env')))),
+  ...(isTest && readEnv('test/test.env')),
 }
-if (isLoad) checkLoadSettings(settings, process.env.NODE_ENV)
+if (isLoad || isLocalTest) checkLoadSettings(settings, process.env.NODE_ENV) // local addresses only
 checkSettings(settings, isTest)
 
 // An empty setting counts as missing, so a copied .env.example works

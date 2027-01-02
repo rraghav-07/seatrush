@@ -86,6 +86,14 @@ test('a load test never runs in production, or as part of the tests or the demo'
   await assert.rejects(loadMode({ DEMO_QUEUE: 'true' }), /cannot be combined/)
 })
 
+test('npm run test:race uses only the local test database, and ignores server/.env and the terminal', async () => {
+  const localTest = (env) => loadMode({ LOAD_TEST: '', LOCAL_TEST: 'true', ...env })
+  const { stdout } = await localTest({ NODE_ENV: 'test', MONGODB_URI: 'mongodb+srv://cloud.example', REDIS_HOST: 'cloud.example', TEST_DB_NAME: 'seatrush' })
+  assert.deepEqual(JSON.parse(stdout), { db: 'seatrush_test', prefix: 'test:', isLocal: true, envFileWasRead: false })
+  for (const NODE_ENV of ['', 'production']) await assert.rejects(localTest({ NODE_ENV }), /only for the tests/)
+  await assert.rejects(localTest({ NODE_ENV: 'test', DEMO_QUEUE: 'true' }), /only for the tests/)
+})
+
 test('a load mode server says loadTest: true', async () => {
   const { stdout } = await loadMode({}, `
     const { createApp } = await import('./src/app.js')

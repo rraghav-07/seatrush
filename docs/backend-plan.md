@@ -184,11 +184,23 @@ Status: done. All 115 tests (110 from before, 5 new) passed, and all 14 load tes
 - **Double holds** are counted in the database, from the audit log.
 - **Results:** a new file in `results/` for each time, with all runs, the laptop and the limits.
 
+## A payment just as the hold ends
+
+Status: `npm run test:race` passed on my laptop (10 of 10 tests, with 48 close rounds of 240). The large run, `npm run load:race`, is not done yet.
+
+- **The question:** what happens if a payment, the end of its hold, the sweeper and another user meet at the same moment?
+- **The rule:** the server decides when it checks the hold. A payment that passes the check in time gets the seat, even if it is saved a moment after the end.
+- **`npm run test:race`:** exact tests that pause a payment, then 240 rounds around the end of a hold. It uses the Docker databases of `npm run load:db`, the database `seatrush_test`, and never `server/.env`. `npm test` skips these tests unless both databases are on the same computer, as on GitHub.
+- **After every round** the seat, bookings, payments, audit log and answers must agree.
+- **Close rounds:** the server checked the seat at most 10 ms from the end of the hold, and the sweeper or Ravi tried to take it at most 20 ms from that check. The test fails unless at least 30 of 240 rounds are close, and the payment and the end of the hold each win at least 5 of them.
+- **The broken version** (`loadtest/brokenBooking.js`) checks first and books in a second step. It proves that the checks find the bug. The real server has no route to it.
+- **`npm run load:race`:** 1 warm-up and 3 measured runs for each version, with 1,040 rounds each, on the local load test databases. It saves a new `race-` file in `results/`.
+
 ## Tests
 
 - `npm test` uses Node's test runner, one file at a time.
 - **On GitHub** (`.github/workflows/tests.yml`): the server tests, lint and the build run on every push and pull request, with their own MongoDB and Redis in Docker. Status: set up, first run not checked yet.
-- Connection details come from `server/.env`. The database name and Redis prefix come only from `test/test.env`.
+- Connection details come from `server/.env`, except in `npm run test:race`. The database name and Redis prefix come only from `test/test.env`.
 - Before connecting, tests stop if a connection setting is missing, the database is not exactly `seatrush_test`, or the prefix is not exactly `test:`.
 - Cleanup checks the connected database again, and deletes only Redis keys that start with `test:`.
 
